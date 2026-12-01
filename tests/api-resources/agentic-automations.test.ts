@@ -64,4 +64,60 @@ describe('resource agenticAutomations', () => {
       timezone: 'America/New_York',
     });
   });
+
+  test('listRuns', async () => {
+    const responsePromise = client.agenticAutomations.listRuns();
+    const rawResponse = await responsePromise.asResponse();
+    expect(rawResponse).toBeInstanceOf(Response);
+    const response = await responsePromise;
+    expect(response).not.toBeInstanceOf(Response);
+    const dataAndResponse = await responsePromise.withResponse();
+    expect(dataAndResponse.data).toBe(response);
+    expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  test('listRuns: request options instead of params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(client.agenticAutomations.listRuns({ path: '/_stainless_unknown_path' })).rejects.toThrow(
+      Datagrid.NotFoundError,
+    );
+  });
+
+  test('listRuns: request options and params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(
+      client.agenticAutomations.listRuns(
+        {
+          after: 'after',
+          agent_id: 'agent_id',
+          before: 'before',
+          invocation: ['automatic'],
+          limit: 1,
+          resource_id: 'resource_id',
+          resource_type: 'resource_type',
+          status: 'queued',
+          type: 'scheduled',
+        },
+        { path: '/_stainless_unknown_path' },
+      ),
+    ).rejects.toThrow(Datagrid.NotFoundError);
+  });
+
+  test('retrieveRun', async () => {
+    const responsePromise = client.agenticAutomations.retrieveRun('id');
+    const rawResponse = await responsePromise.asResponse();
+    expect(rawResponse).toBeInstanceOf(Response);
+    const response = await responsePromise;
+    expect(response).not.toBeInstanceOf(Response);
+    const dataAndResponse = await responsePromise.withResponse();
+    expect(dataAndResponse.data).toBe(response);
+    expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  test('retrieveRun: request options instead of params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(
+      client.agenticAutomations.retrieveRun('id', { path: '/_stainless_unknown_path' }),
+    ).rejects.toThrow(Datagrid.NotFoundError);
+  });
 });

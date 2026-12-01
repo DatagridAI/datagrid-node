@@ -25,6 +25,9 @@ import {
   AgenticAutomation,
   AgenticAutomationCreateEventParams,
   AgenticAutomationCreateScheduledParams,
+  AgenticAutomationListRunsParams,
+  AgenticAutomationRun,
+  AgenticAutomationRunsCursorIDPage,
   AgenticAutomations,
   AppEventAgenticAutomation,
 } from './resources/agentic-automations';
@@ -99,7 +102,6 @@ import {
   ResizePayload,
 } from './resources/i-frame-events';
 import { Identity, IdentityProcore, IdentityResource, IdentityTeamspace } from './resources/identity';
-import { Model, ModelListResponse, Models } from './resources/models';
 import {
   Page,
   PageCreateParams,
@@ -211,6 +213,7 @@ import {
   TableMetadata,
 } from './resources/knowledge/knowledge';
 import { Memory } from './resources/memory/memory';
+import { Model, ModelListResponse, Models } from './resources/models/models';
 import { Organization } from './resources/organization/organization';
 import {
   Voice,
@@ -476,6 +479,7 @@ Datagrid.Search = Search;
 Datagrid.Skills = Skills;
 Datagrid.SkillsCursorIDPage = SkillsCursorIDPage;
 Datagrid.AgenticAutomations = AgenticAutomations;
+Datagrid.AgenticAutomationRunsCursorIDPage = AgenticAutomationRunsCursorIDPage;
 Datagrid.Agents = Agents;
 Datagrid.AgentListItemsCursorIDPage = AgentListItemsCursorIDPage;
 Datagrid.Channels = Channels;
@@ -648,9 +652,12 @@ export declare namespace Datagrid {
   export {
     AgenticAutomations as AgenticAutomations,
     type AgenticAutomation as AgenticAutomation,
+    type AgenticAutomationRun as AgenticAutomationRun,
     type AppEventAgenticAutomation as AppEventAgenticAutomation,
+    AgenticAutomationRunsCursorIDPage as AgenticAutomationRunsCursorIDPage,
     type AgenticAutomationCreateEventParams as AgenticAutomationCreateEventParams,
     type AgenticAutomationCreateScheduledParams as AgenticAutomationCreateScheduledParams,
+    type AgenticAutomationListRunsParams as AgenticAutomationListRunsParams,
   };
 
   export {

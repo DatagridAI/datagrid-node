@@ -121,6 +121,14 @@ export interface SearchAIRequestBody {
   limit?: number | null;
 
   /**
+   * Maximum number of sources cited in `answer` and returned in `sources`, 1-20. The
+   * answer is written from the top `limit` results, so no more than `limit` sources
+   * can be cited. Honored when paginated search is enabled for the teamspace (Gen
+   * Search phase 3).
+   */
+  max_sources?: number | null;
+
+  /**
    * Number of results to skip before the returned page, for paginating search
    * results. Combine with `skip_ai_generation: true` to fetch subsequent pages
    * without regenerating the AI answer. Honored when paginated search is enabled for
@@ -177,6 +185,11 @@ export interface SearchAIResult {
    * to the original data in your teamspace.
    */
   sources: Array<AISource>;
+
+  /**
+   * The ID of the teamspace the search ran in.
+   */
+  teamspace_id: string;
 
   /**
    * Present when the model declined to answer. `answer` is then an empty string.
@@ -640,6 +653,14 @@ export interface SearchSearchAIParams {
    * Maximum number of search results to consider when generating the answer.
    */
   limit?: number | null;
+
+  /**
+   * Maximum number of sources cited in `answer` and returned in `sources`, 1-20. The
+   * answer is written from the top `limit` results, so no more than `limit` sources
+   * can be cited. Honored when paginated search is enabled for the teamspace (Gen
+   * Search phase 3).
+   */
+  max_sources?: number | null;
 
   /**
    * Number of results to skip before the returned page, for paginating search

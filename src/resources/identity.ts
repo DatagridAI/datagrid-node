@@ -53,7 +53,7 @@ export interface Identity {
 
 export interface IdentityProcore {
   /**
-   * The Procore company ID the current teamspace's account is linked to.
+   * The Procore company ID the teamspace's account is linked to.
    */
   company_id: string;
 
@@ -63,13 +63,13 @@ export interface IdentityProcore {
   company_name: string;
 
   /**
-   * The Procore project ID the current teamspace is bound to. Omitted when the
-   * teamspace is not project-scoped.
+   * The Procore project ID the teamspace is bound to. Omitted when the teamspace is
+   * not project-scoped.
    */
   project_id?: string;
 
   /**
-   * The name of the Procore project the current teamspace is bound to, as stored in
+   * The name of the Procore project the teamspace is bound to, as stored in
    * Datagrid. Omitted when `project_id` is omitted or no name is stored.
    */
   project_name?: string;

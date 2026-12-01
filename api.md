@@ -214,12 +214,15 @@ Methods:
 Types:
 
 - <code><a href="./src/resources/agentic-automations.ts">AgenticAutomation</a></code>
+- <code><a href="./src/resources/agentic-automations.ts">AgenticAutomationRun</a></code>
 - <code><a href="./src/resources/agentic-automations.ts">AppEventAgenticAutomation</a></code>
 
 Methods:
 
 - <code title="post /agentic-automations/event">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">createEvent</a>({ ...params }) -> AppEventAgenticAutomation</code>
 - <code title="post /agentic-automations/scheduled">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">createScheduled</a>({ ...params }) -> AgenticAutomation</code>
+- <code title="get /agentic-automations/runs">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">listRuns</a>({ ...params }) -> AgenticAutomationRunsCursorIDPage</code>
+- <code title="get /agentic-automations/runs/{id}">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">retrieveRun</a>(id) -> AgenticAutomationRun</code>
 
 # Agents
 
@@ -358,12 +361,22 @@ Methods:
 
 Types:
 
-- <code><a href="./src/resources/models.ts">Model</a></code>
-- <code><a href="./src/resources/models.ts">ModelListResponse</a></code>
+- <code><a href="./src/resources/models/models.ts">Model</a></code>
+- <code><a href="./src/resources/models/models.ts">ModelListResponse</a></code>
 
 Methods:
 
-- <code title="get /models">client.models.<a href="./src/resources/models.ts">list</a>() -> ModelListResponse</code>
+- <code title="get /models">client.models.<a href="./src/resources/models/models.ts">list</a>() -> ModelListResponse</code>
+
+## Policy
+
+Types:
+
+- <code><a href="./src/resources/models/policy.ts">LlmPolicy</a></code>
+
+Methods:
+
+- <code title="get /models/policy">client.models.policy.<a href="./src/resources/models/policy.ts">retrieve</a>() -> LlmPolicy</code>
 
 # Memory
 

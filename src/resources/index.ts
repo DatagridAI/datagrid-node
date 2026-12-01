@@ -14,11 +14,14 @@ export {
   type AgentGenerateParams,
 } from './agents/agents';
 export {
+  AgenticAutomationRunsCursorIDPage,
   AgenticAutomations,
   type AgenticAutomation,
+  type AgenticAutomationRun,
   type AppEventAgenticAutomation,
   type AgenticAutomationCreateEventParams,
   type AgenticAutomationCreateScheduledParams,
+  type AgenticAutomationListRunsParams,
 } from './agentic-automations';
 export {
   BatchPredictionsAfterCursorPage,
@@ -124,7 +127,7 @@ export {
   type KnowledgeConnectParams,
 } from './knowledge/knowledge';
 export { Memory } from './memory/memory';
-export { Models, type Model, type ModelListResponse } from './models';
+export { Models, type Model, type ModelListResponse } from './models/models';
 export { Organization } from './organization/organization';
 export {
   PagesCursorIDPage,

@@ -3,6 +3,7 @@
 import { APIResource } from '../../../resource';
 import { isRequestOptions } from '../../../core';
 import * as Core from '../../../core';
+import * as IdentityAPI from '../../identity';
 import * as InvitesAPI from './invites';
 import {
   InviteCreateParams,
@@ -69,6 +70,11 @@ export interface Teamspace {
   id: string;
 
   /**
+   * The ID of the account the teamspace belongs to.
+   */
+  account_id: string;
+
+  /**
    * Cloud provider for this teamspace. Determines storage platform (S3/GCS) and AI
    * model providers (Bedrock/Vertex). Immutable after creation. Defaults to `gcp`.
    */
@@ -92,6 +98,13 @@ export interface Teamspace {
    * The name of the teamspace
    */
   name?: string;
+
+  /**
+   * The Procore company and project the teamspace is bound to. Returned only when
+   * retrieving a single teamspace, and omitted when the teamspace's account is not
+   * linked to a Procore company.
+   */
+  procore?: IdentityAPI.IdentityProcore;
 }
 
 export interface TeamspaceCreateParams {

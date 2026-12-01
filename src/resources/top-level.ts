@@ -8,6 +8,13 @@ import * as MessagesAPI from './conversations/messages';
  */
 export interface ConverseResponse extends MessagesAPI.Message {
   /**
+   * The ID of the teamspace this turn ran in. It is the conversation's teamspace, so
+   * on a turn that continues a conversation it can differ from the teamspace the
+   * request was scoped to.
+   */
+  teamspace_id: string;
+
+  /**
    * The chat mode used for this response (web app: Execute = full_agent, Extended =
    * light_agent, Ask = llm_router). Auto mode currently runs and reports as Execute
    * (full_agent). A turn that runs on the orchestrator agent always runs and reports
@@ -48,6 +55,19 @@ export interface ConverseResponse extends MessagesAPI.Message {
    * Array of tool calls that were executed during this response.
    */
   tool_calls?: Array<ConverseResponse.ToolCall> | null;
+
+  /**
+   * Lists the tool calls on this turn that Procore answered with an HTTP error, such
+   * as a 403: first the turn's own, then those made by specialists it delegated to.
+   * Failures where Procore returned no error response (for example the agent's own
+   * checks, timeouts, cancellations or internal errors) and calls to other MCP
+   * servers are not listed, nor are calls made inside code-mode programs
+   * (`run_code`). Specialists' errors are listed only on turns that report
+   * `delegations`, and include those of a specialist that stopped to wait for
+   * approval. Errors the agent recovered from are still listed, so a turn can list
+   * errors and still answer. Null when no such call failed.
+   */
+  tool_errors?: Array<ConverseResponse.ToolError> | null;
 }
 
 export namespace ConverseResponse {
@@ -190,6 +210,45 @@ export namespace ConverseResponse {
      */
     output?: string;
   }
+
+  /**
+   * A tool call on this turn that Procore answered with an HTTP error.
+   */
+  export interface ToolError {
+    /**
+     * The `id` of the delegation whose specialist made the call. Matches
+     * `delegations[].id` when that delegation finished on this turn; one still waiting
+     * for approval is not in `delegations`. Null for a call the turn's own agent made.
+     */
+    delegation_id: string | null;
+
+    /**
+     * Procore's own error message, when its response body carried one, at most 200
+     * characters. Null otherwise.
+     */
+    message: string | null;
+
+    /**
+     * The `code` from Procore's error body. Null when the body did not carry one.
+     */
+    procore_code: string | null;
+
+    /**
+     * The `reason` from Procore's error body. Null when the body did not carry one.
+     */
+    procore_reason: string | null;
+
+    /**
+     * The HTTP status Procore actually returned, such as 403 when it refused the call.
+     */
+    status: number;
+
+    /**
+     * The name of the tool that failed. For an MCP tool, the tool's name on its
+     * server.
+     */
+    tool: string;
+  }
 }
 
 /**
@@ -232,6 +291,13 @@ export namespace Properties {
       status: string;
 
       /**
+       * The ID of the teamspace this turn runs in. It is the conversation's teamspace,
+       * so on a turn that continues a conversation it can differ from the teamspace the
+       * request was scoped to.
+       */
+      teamspace_id: string;
+
+      /**
        * The chat mode used for this response (web app: Execute = full_agent, Extended =
        * light_agent, Ask = llm_router). Present on `end` events. Auto mode currently
        * runs and reports as Execute (full_agent). A turn that runs on the orchestrator
@@ -247,6 +313,19 @@ export namespace Properties {
        * delegation finished, and on turns that do not run on the orchestrator agent.
        */
       delegations?: Array<Data.Delegation> | null;
+
+      /**
+       * On `end` events. Lists the tool calls on this turn that Procore answered with an
+       * HTTP error, such as a 403: first the turn's own, then those made by specialists
+       * it delegated to. Failures where Procore returned no error response (for example
+       * the agent's own checks, timeouts, cancellations or internal errors) and calls to
+       * other MCP servers are not listed, nor are calls made inside code-mode programs
+       * (`run_code`). Specialists' errors are listed only on turns that report
+       * `delegations`, and include those of a specialist that stopped to wait for
+       * approval. Errors the agent recovered from are still listed, so a turn can list
+       * errors and still answer. Null when no such call failed.
+       */
+      tool_errors?: Array<Data.ToolError> | null;
     }
 
     export namespace Data {
@@ -293,6 +372,45 @@ export namespace Properties {
          * run.
          */
         status: 'completed' | 'failed' | 'timed_out' | 'budget_exhausted' | 'cancelled';
+      }
+
+      /**
+       * A tool call on this turn that Procore answered with an HTTP error.
+       */
+      export interface ToolError {
+        /**
+         * The `id` of the delegation whose specialist made the call. Matches
+         * `delegations[].id` when that delegation finished on this turn; one still waiting
+         * for approval is not in `delegations`. Null for a call the turn's own agent made.
+         */
+        delegation_id: string | null;
+
+        /**
+         * Procore's own error message, when its response body carried one, at most 200
+         * characters. Null otherwise.
+         */
+        message: string | null;
+
+        /**
+         * The `code` from Procore's error body. Null when the body did not carry one.
+         */
+        procore_code: string | null;
+
+        /**
+         * The `reason` from Procore's error body. Null when the body did not carry one.
+         */
+        procore_reason: string | null;
+
+        /**
+         * The HTTP status Procore actually returned, such as 403 when it refused the call.
+         */
+        status: number;
+
+        /**
+         * The name of the tool that failed. For an MCP tool, the tool's name on its
+         * server.
+         */
+        tool: string;
       }
     }
   }
