@@ -306,13 +306,17 @@ Methods:
 
 Types:
 
+- <code><a href="./src/resources/identity.ts">DataSharingOptIn</a></code>
 - <code><a href="./src/resources/identity.ts">Identity</a></code>
 - <code><a href="./src/resources/identity.ts">IdentityProcore</a></code>
 - <code><a href="./src/resources/identity.ts">IdentityTeamspace</a></code>
+- <code><a href="./src/resources/identity.ts">UpdateDataSharingOptInRequest</a></code>
 
 Methods:
 
 - <code title="get /identity">client.identity.<a href="./src/resources/identity.ts">retrieve</a>() -> Identity</code>
+- <code title="get /identity/data-sharing-opt-in">client.identity.<a href="./src/resources/identity.ts">retrieveDataSharingOptIn</a>() -> DataSharingOptIn</code>
+- <code title="put /identity/data-sharing-opt-in">client.identity.<a href="./src/resources/identity.ts">updateDataSharingOptIn</a>({ ...params }) -> DataSharingOptIn</code>
 
 # Procore
 

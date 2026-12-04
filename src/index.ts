@@ -101,7 +101,15 @@ import {
   KnowledgeCreatedPayload,
   ResizePayload,
 } from './resources/i-frame-events';
-import { Identity, IdentityProcore, IdentityResource, IdentityTeamspace } from './resources/identity';
+import {
+  DataSharingOptIn,
+  Identity,
+  IdentityProcore,
+  IdentityResource,
+  IdentityTeamspace,
+  IdentityUpdateDataSharingOptInParams,
+  UpdateDataSharingOptInRequest,
+} from './resources/identity';
 import {
   Page,
   PageCreateParams,
@@ -700,9 +708,12 @@ export declare namespace Datagrid {
 
   export {
     IdentityResource as IdentityResource,
+    type DataSharingOptIn as DataSharingOptIn,
     type Identity as Identity,
     type IdentityProcore as IdentityProcore,
     type IdentityTeamspace as IdentityTeamspace,
+    type UpdateDataSharingOptInRequest as UpdateDataSharingOptInRequest,
+    type IdentityUpdateDataSharingOptInParams as IdentityUpdateDataSharingOptInParams,
   };
 
   export {

@@ -111,7 +111,15 @@ export {
   type KnowledgeCreatedPayload,
   type ResizePayload,
 } from './i-frame-events';
-export { IdentityResource, type Identity, type IdentityProcore, type IdentityTeamspace } from './identity';
+export {
+  IdentityResource,
+  type DataSharingOptIn,
+  type Identity,
+  type IdentityProcore,
+  type IdentityTeamspace,
+  type UpdateDataSharingOptInRequest,
+  type IdentityUpdateDataSharingOptInParams,
+} from './identity';
 export {
   KnowledgesCursorIDPage,
   KnowledgeResource,
