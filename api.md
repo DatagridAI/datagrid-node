@@ -209,6 +209,21 @@ Methods:
 - <code title="post /skills/{skill_id}/promote">client.skills.<a href="./src/resources/skills.ts">promote</a>(skillId) -> Skill</code>
 - <code title="post /skills/builtin/{builtin_key}/reset">client.skills.<a href="./src/resources/skills.ts">resetBuiltinOverride</a>(builtinKey) -> void</code>
 
+# AgenticAutomations
+
+Types:
+
+- <code><a href="./src/resources/agentic-automations.ts">AgenticAutomation</a></code>
+- <code><a href="./src/resources/agentic-automations.ts">AgenticAutomationRun</a></code>
+- <code><a href="./src/resources/agentic-automations.ts">AppEventAgenticAutomation</a></code>
+
+Methods:
+
+- <code title="post /agentic-automations/event">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">createEvent</a>({ ...params }) -> AppEventAgenticAutomation</code>
+- <code title="post /agentic-automations/scheduled">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">createScheduled</a>({ ...params }) -> AgenticAutomation</code>
+- <code title="get /agentic-automations/runs">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">listRuns</a>({ ...params }) -> AgenticAutomationRunsCursorIDPage</code>
+- <code title="get /agentic-automations/runs/{id}">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">retrieveRun</a>(id) -> AgenticAutomationRun</code>
+
 # Agents
 
 Types:
@@ -291,13 +306,17 @@ Methods:
 
 Types:
 
+- <code><a href="./src/resources/identity.ts">DataSharingOptIn</a></code>
 - <code><a href="./src/resources/identity.ts">Identity</a></code>
 - <code><a href="./src/resources/identity.ts">IdentityProcore</a></code>
 - <code><a href="./src/resources/identity.ts">IdentityTeamspace</a></code>
+- <code><a href="./src/resources/identity.ts">UpdateDataSharingOptInRequest</a></code>
 
 Methods:
 
 - <code title="get /identity">client.identity.<a href="./src/resources/identity.ts">retrieve</a>() -> Identity</code>
+- <code title="get /identity/data-sharing-opt-in">client.identity.<a href="./src/resources/identity.ts">retrieveDataSharingOptIn</a>() -> DataSharingOptIn</code>
+- <code title="put /identity/data-sharing-opt-in">client.identity.<a href="./src/resources/identity.ts">updateDataSharingOptIn</a>({ ...params }) -> DataSharingOptIn</code>
 
 # Procore
 
@@ -346,12 +365,22 @@ Methods:
 
 Types:
 
-- <code><a href="./src/resources/models.ts">Model</a></code>
-- <code><a href="./src/resources/models.ts">ModelListResponse</a></code>
+- <code><a href="./src/resources/models/models.ts">Model</a></code>
+- <code><a href="./src/resources/models/models.ts">ModelListResponse</a></code>
 
 Methods:
 
-- <code title="get /models">client.models.<a href="./src/resources/models.ts">list</a>() -> ModelListResponse</code>
+- <code title="get /models">client.models.<a href="./src/resources/models/models.ts">list</a>() -> ModelListResponse</code>
+
+## Policy
+
+Types:
+
+- <code><a href="./src/resources/models/policy.ts">LlmPolicy</a></code>
+
+Methods:
+
+- <code title="get /models/policy">client.models.policy.<a href="./src/resources/models/policy.ts">retrieve</a>() -> LlmPolicy</code>
 
 # Memory
 

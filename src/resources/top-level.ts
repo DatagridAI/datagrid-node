@@ -8,11 +8,29 @@ import * as MessagesAPI from './conversations/messages';
  */
 export interface ConverseResponse extends MessagesAPI.Message {
   /**
+   * The ID of the teamspace this turn ran in. It is the conversation's teamspace, so
+   * on a turn that continues a conversation it can differ from the teamspace the
+   * request was scoped to.
+   */
+  teamspace_id: string;
+
+  /**
    * The chat mode used for this response (web app: Execute = full_agent, Extended =
    * light_agent, Ask = llm_router). Auto mode currently runs and reports as Execute
-   * (full_agent).
+   * (full_agent). A turn that runs on the orchestrator agent always runs and reports
+   * as full_agent, whatever `chat_mode` was requested.
    */
   chat_mode?: 'full_agent' | 'light_agent' | 'llm_router' | null;
+
+  /**
+   * Each delegation the orchestrator made on this turn, in the order they finished.
+   * One entry per delegation call, not per specialist run: a message sent to a
+   * specialist that is still running is its own entry, and only the entry that ended
+   * the run carries its `credits_consumed`. `credits.consumed` includes what they
+   * consumed. Null when no delegation finished, and on turns that do not run on the
+   * orchestrator agent.
+   */
+  delegations?: Array<ConverseResponse.Delegation> | null;
 
   /**
    * Auto-generated conversation title for this turn. Null when title generation does
@@ -37,9 +55,67 @@ export interface ConverseResponse extends MessagesAPI.Message {
    * Array of tool calls that were executed during this response.
    */
   tool_calls?: Array<ConverseResponse.ToolCall> | null;
+
+  /**
+   * Lists the tool calls on this turn that Procore answered with an HTTP error, such
+   * as a 403: first the turn's own, then those made by specialists it delegated to.
+   * Failures where Procore returned no error response (for example the agent's own
+   * checks, timeouts, cancellations or internal errors) and calls to other MCP
+   * servers are not listed, nor are calls made inside code-mode programs
+   * (`run_code`). Specialists' errors are listed only on turns that report
+   * `delegations`, and include those of a specialist that stopped to wait for
+   * approval. Errors the agent recovered from are still listed, so a turn can list
+   * errors and still answer. Null when no such call failed.
+   */
+  tool_errors?: Array<ConverseResponse.ToolError> | null;
 }
 
 export namespace ConverseResponse {
+  /**
+   * A delegation call to a specialist agent that finished. A delegation still
+   * running when the turn ends is not listed.
+   */
+  export interface Delegation {
+    /**
+     * Identifies the delegation. Matches the `id` of its `delegation` events.
+     */
+    id: string;
+
+    /**
+     * The ID of the specialist agent.
+     */
+    agent_id: string;
+
+    /**
+     * The name of the specialist agent.
+     */
+    agent_name: string;
+
+    /**
+     * Credits the specialist's run consumed. Null when the run reported no charge.
+     */
+    credits_consumed: number | null;
+
+    /**
+     * How long the specialist's run took, in milliseconds. Null when it was not
+     * measured.
+     */
+    elapsed_ms: number | null;
+
+    /**
+     * True when the specialist's text was salvaged mid-run rather than returned in
+     * full.
+     */
+    is_partial: boolean;
+
+    /**
+     * Why the run ended: `completed`, or a failure (`failed`, `timed_out`,
+     * `budget_exhausted`, `cancelled`). `cancelled` means the user or host stopped the
+     * run.
+     */
+    status: 'completed' | 'failed' | 'timed_out' | 'budget_exhausted' | 'cancelled';
+  }
+
   export interface Reasoning {
     /**
      * The ID of the reasoning step.
@@ -47,9 +123,10 @@ export namespace ConverseResponse {
     id: string;
 
     /**
-     * The current status of the reasoning step.
+     * The current status of the reasoning step. `cancelled` when the conversation was
+     * stopped while the step was in progress.
      */
-    status: 'in_progress' | 'completed' | 'failed';
+    status: 'in_progress' | 'completed' | 'failed' | 'cancelled';
 
     /**
      * The type of the delta, which is always reasoning.
@@ -110,7 +187,11 @@ export namespace ConverseResponse {
      */
     id: string;
 
-    status: 'in_progress' | 'completed' | 'failed';
+    /**
+     * The status of the tool call. `cancelled` when the conversation was stopped while
+     * the tool call was in progress.
+     */
+    status: 'in_progress' | 'completed' | 'failed' | 'cancelled';
 
     /**
      * The `Tool` object represents a tool that can be used by agents.
@@ -129,6 +210,45 @@ export namespace ConverseResponse {
      */
     output?: string;
   }
+
+  /**
+   * A tool call on this turn that Procore answered with an HTTP error.
+   */
+  export interface ToolError {
+    /**
+     * The `id` of the delegation whose specialist made the call. Matches
+     * `delegations[].id` when that delegation finished on this turn; one still waiting
+     * for approval is not in `delegations`. Null for a call the turn's own agent made.
+     */
+    delegation_id: string | null;
+
+    /**
+     * Procore's own error message, when its response body carried one, at most 200
+     * characters. Null otherwise.
+     */
+    message: string | null;
+
+    /**
+     * The `code` from Procore's error body. Null when the body did not carry one.
+     */
+    procore_code: string | null;
+
+    /**
+     * The `reason` from Procore's error body. Null when the body did not carry one.
+     */
+    procore_reason: string | null;
+
+    /**
+     * The HTTP status Procore actually returned, such as 403 when it refused the call.
+     */
+    status: number;
+
+    /**
+     * The name of the tool that failed. For an MCP tool, the tool's name on its
+     * server.
+     */
+    tool: string;
+  }
 }
 
 /**
@@ -141,8 +261,10 @@ export type Properties =
   | Properties.ConverseGeneratedTitleEvent
   | Properties.ConverseSkillsEvent
   | Properties.ConverseContentMessageDeltaEvent
+  | Properties.ConverseContentMessageRetractEvent
   | Properties.ConverseToolCallDeltaEvent
-  | Properties.ConverseReasoningDeltaEvent;
+  | Properties.ConverseReasoningDeltaEvent
+  | Properties.ConverseDelegationEvent;
 
 export namespace Properties {
   export interface ConverseStatusEvent {
@@ -169,11 +291,127 @@ export namespace Properties {
       status: string;
 
       /**
+       * The ID of the teamspace this turn runs in. It is the conversation's teamspace,
+       * so on a turn that continues a conversation it can differ from the teamspace the
+       * request was scoped to.
+       */
+      teamspace_id: string;
+
+      /**
        * The chat mode used for this response (web app: Execute = full_agent, Extended =
        * light_agent, Ask = llm_router). Present on `end` events. Auto mode currently
-       * runs and reports as Execute (full_agent).
+       * runs and reports as Execute (full_agent). A turn that runs on the orchestrator
+       * agent always runs and reports as full_agent, whatever `chat_mode` was requested.
        */
       chat_mode?: 'full_agent' | 'light_agent' | 'llm_router' | null;
+
+      /**
+       * On `end` events. Each delegation the orchestrator made on this turn, in the
+       * order they finished. One entry per delegation call, not per specialist run: a
+       * message sent to a specialist that is still running is its own entry, and only
+       * the entry that ended the run carries its `credits_consumed`. Null when no
+       * delegation finished, and on turns that do not run on the orchestrator agent.
+       */
+      delegations?: Array<Data.Delegation> | null;
+
+      /**
+       * On `end` events. Lists the tool calls on this turn that Procore answered with an
+       * HTTP error, such as a 403: first the turn's own, then those made by specialists
+       * it delegated to. Failures where Procore returned no error response (for example
+       * the agent's own checks, timeouts, cancellations or internal errors) and calls to
+       * other MCP servers are not listed, nor are calls made inside code-mode programs
+       * (`run_code`). Specialists' errors are listed only on turns that report
+       * `delegations`, and include those of a specialist that stopped to wait for
+       * approval. Errors the agent recovered from are still listed, so a turn can list
+       * errors and still answer. Null when no such call failed.
+       */
+      tool_errors?: Array<Data.ToolError> | null;
+    }
+
+    export namespace Data {
+      /**
+       * A delegation call to a specialist agent that finished. A delegation still
+       * running when the turn ends is not listed.
+       */
+      export interface Delegation {
+        /**
+         * Identifies the delegation. Matches the `id` of its `delegation` events.
+         */
+        id: string;
+
+        /**
+         * The ID of the specialist agent.
+         */
+        agent_id: string;
+
+        /**
+         * The name of the specialist agent.
+         */
+        agent_name: string;
+
+        /**
+         * Credits the specialist's run consumed. Null when the run reported no charge.
+         */
+        credits_consumed: number | null;
+
+        /**
+         * How long the specialist's run took, in milliseconds. Null when it was not
+         * measured.
+         */
+        elapsed_ms: number | null;
+
+        /**
+         * True when the specialist's text was salvaged mid-run rather than returned in
+         * full.
+         */
+        is_partial: boolean;
+
+        /**
+         * Why the run ended: `completed`, or a failure (`failed`, `timed_out`,
+         * `budget_exhausted`, `cancelled`). `cancelled` means the user or host stopped the
+         * run.
+         */
+        status: 'completed' | 'failed' | 'timed_out' | 'budget_exhausted' | 'cancelled';
+      }
+
+      /**
+       * A tool call on this turn that Procore answered with an HTTP error.
+       */
+      export interface ToolError {
+        /**
+         * The `id` of the delegation whose specialist made the call. Matches
+         * `delegations[].id` when that delegation finished on this turn; one still waiting
+         * for approval is not in `delegations`. Null for a call the turn's own agent made.
+         */
+        delegation_id: string | null;
+
+        /**
+         * Procore's own error message, when its response body carried one, at most 200
+         * characters. Null otherwise.
+         */
+        message: string | null;
+
+        /**
+         * The `code` from Procore's error body. Null when the body did not carry one.
+         */
+        procore_code: string | null;
+
+        /**
+         * The `reason` from Procore's error body. Null when the body did not carry one.
+         */
+        procore_reason: string | null;
+
+        /**
+         * The HTTP status Procore actually returned, such as 403 when it refused the call.
+         */
+        status: number;
+
+        /**
+         * The name of the tool that failed. For an MCP tool, the tool's name on its
+         * server.
+         */
+        tool: string;
+      }
     }
   }
 
@@ -459,6 +697,36 @@ export namespace Properties {
     }
   }
 
+  export interface ConverseContentMessageRetractEvent {
+    /**
+     * Sent when the agent abandons a response it already started streaming, for
+     * example after the model calls a tool it was not given. The withdrawn text is the
+     * exact suffix of the text accumulated from earlier `text` deltas; remove it from
+     * the end of that text. Later `delta` events continue from the shortened text.
+     */
+    data: ConverseContentMessageRetractEvent.Data;
+
+    /**
+     * Type of the event which is always retract
+     */
+    event: 'retract';
+  }
+
+  export namespace ConverseContentMessageRetractEvent {
+    /**
+     * Sent when the agent abandons a response it already started streaming, for
+     * example after the model calls a tool it was not given. The withdrawn text is the
+     * exact suffix of the text accumulated from earlier `text` deltas; remove it from
+     * the end of that text. Later `delta` events continue from the shortened text.
+     */
+    export interface Data {
+      /**
+       * The text to remove from the end of the accumulated message text.
+       */
+      text: string;
+    }
+  }
+
   export interface ConverseToolCallDeltaEvent {
     /**
      * Event emitted when tools are called during the agent's reasoning process.
@@ -481,7 +749,11 @@ export namespace Properties {
        */
       id: string;
 
-      status: 'in_progress' | 'completed' | 'failed';
+      /**
+       * The status of the tool call. `cancelled` when the conversation was stopped while
+       * the tool call was in progress.
+       */
+      status: 'in_progress' | 'completed' | 'failed' | 'cancelled';
 
       /**
        * The `Tool` object represents a tool that can be used by agents.
@@ -523,9 +795,10 @@ export namespace Properties {
       id: string;
 
       /**
-       * The current status of the reasoning step.
+       * The current status of the reasoning step. `cancelled` when the conversation was
+       * stopped while the step was in progress.
        */
-      status: 'in_progress' | 'completed' | 'failed';
+      status: 'in_progress' | 'completed' | 'failed' | 'cancelled';
 
       /**
        * The type of the delta, which is always reasoning.
@@ -554,6 +827,81 @@ export namespace Properties {
       task?: string | null;
     }
   }
+
+  /**
+   * Emitted on turns that run on the orchestrator agent (`agent_routing.mode`
+   * `orchestrator`, or a `conversation_id`-only follow-up on a conversation started
+   * in that mode) as the orchestrator hands work to a specialist agent. Each
+   * delegation sends `selected` once, then exactly one of `completed` or `failed`
+   * when the specialist's run is over. A delegation still running when the turn ends
+   * sends no terminal phase. Omitted when `include_steps` is false.
+   */
+  export interface ConverseDelegationEvent {
+    /**
+     * One phase of a delegation to a specialist agent. Does not include the task the
+     * orchestrator sent the specialist.
+     */
+    data: ConverseDelegationEvent.Data;
+
+    /**
+     * Type of the event, which is always delegation
+     */
+    event: 'delegation';
+  }
+
+  export namespace ConverseDelegationEvent {
+    /**
+     * One phase of a delegation to a specialist agent. Does not include the task the
+     * orchestrator sent the specialist.
+     */
+    export interface Data {
+      /**
+       * Identifies the delegation. The same across its phases.
+       */
+      id: string;
+
+      /**
+       * The ID of the specialist agent.
+       */
+      agent_id: string;
+
+      /**
+       * The name of the specialist agent.
+       */
+      agent_name: string;
+
+      /**
+       * `selected` when the specialist starts; `completed` or `failed` when its run is
+       * over.
+       */
+      phase: 'selected' | 'completed' | 'failed';
+
+      /**
+       * On `selected`. Names of the skills forced for this turn that were carried into
+       * the specialist's run. Null when none were.
+       */
+      applied_skills?: Array<string> | null;
+
+      /**
+       * On `completed` and `failed`. Credits the specialist's run consumed. Null when
+       * the run reported no charge.
+       */
+      credits_consumed?: number | null;
+
+      /**
+       * On `completed` and `failed`. True when the specialist's text was salvaged
+       * mid-run rather than returned in full.
+       */
+      is_partial?: boolean;
+
+      /**
+       * On `completed` and `failed`. Why the run ended: `completed`, or a failure
+       * (`failed`, `timed_out`, `budget_exhausted`, `cancelled`). `cancelled` means the
+       * user or host stopped the run, and is sent with phase `failed`.
+       */
+      status?: 'completed' | 'failed' | 'timed_out' | 'budget_exhausted' | 'cancelled';
+    }
+  }
 }
 
 export interface ConverseParams {
@@ -573,7 +921,7 @@ export interface ConverseParams {
   /**
    * Determines how the API routes the converse request to an agent.
    */
-  agent_routing?: ConverseParams.Auto | ConverseParams.Manual | null;
+  agent_routing?: ConverseParams.Auto | ConverseParams.Manual | ConverseParams.Orchestrator | null;
 
   /**
    * Controls how the agent processes the request for this turn. Matches the chat
@@ -584,9 +932,8 @@ export interface ConverseParams {
    * (`full_agent`). When set to `auto`, the request also runs as **Execute**
    * (`full_agent`); Auto is currently accepted for compatibility but does not
    * predict Ask, Extended, or Execute per message. When set to a concrete mode, that
-   * concrete mode is used directly. The default `agent_model` for Execute is
-   * `magpie-2.5` unless `config.agent_model` explicitly sets another supported
-   * model.
+   * concrete mode is used directly. When `config.agent_model` is omitted, Execute
+   * runs the agent's own agent model, or `magpie-3.0` when the agent has none.
    */
   chat_mode?: 'auto' | 'full_agent' | 'light_agent' | 'llm_router' | null;
 
@@ -623,9 +970,9 @@ export interface ConverseParams {
   generate_title?: boolean | null;
 
   /**
-   * When set to false, tool call and reasoning step events are omitted from SSE
-   * streams. Non-streaming responses always include the tool_calls and reasoning
-   * fields (as null when empty).
+   * When set to false, tool call, reasoning step and delegation events are omitted
+   * from SSE streams. Non-streaming responses always include the tool_calls and
+   * reasoning fields (as null when empty).
    */
   include_steps?: boolean | null;
 
@@ -838,12 +1185,19 @@ export namespace ConverseParams {
        * set **`config.agent_model`** (model tier and tool limits)—use both fields when
        * mirroring in-app behavior.
        *
+       * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+       * turn runs the agent's own agent model. An agent that has none, including the
+       * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+       * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+       * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+       * request still runs Magpie 3.0.
+       *
        * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
        * **Execute** in the web app / `full_agent`):
        *
        * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-       * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-       *   built to handle a broader range of real-world tasks.
+       * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+       *   a broader range of real-world tasks.
        * - `magpie-1.1` — Previous-generation full agent model.
        *
        * **Extended** (search-focused; aligns with **Extended** in the web app /
@@ -859,10 +1213,10 @@ export namespace ConverseParams {
        * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
        *   400 error will be returned if tools are specified.
        *
-       * **BETA**: Magpie 3.0. Behavior and schema may change.
+       * **Magpie 3.0**:
        *
-       * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-       *   flags do not apply to this request.
+       * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+       *   not apply to this request.
        *
        * Can also accept any custom string value for future model versions.
        */
@@ -1091,6 +1445,21 @@ export namespace ConverseParams {
   }
 
   /**
+   * The Teamspace's orchestrator answers the turn and delegates parts of it to
+   * specialist agents. The response reports the orchestrator as `agent_id`. A
+   * conversation started in this mode stays with the orchestrator when a later turn
+   * sends only `conversation_id`. Only a personal conversation can be continued in
+   * this mode. The orchestrator cannot be named as `agent_id` or as a `manual`
+   * target.
+   */
+  export interface Orchestrator {
+    /**
+     * The Teamspace's orchestrator answers and delegates to specialist agents.
+     */
+    mode: 'orchestrator';
+  }
+
+  /**
    * Override the agent config for this converse call. This is applied as a partial
    * override.
    */
@@ -1102,12 +1471,19 @@ export namespace ConverseParams {
      * set **`config.agent_model`** (model tier and tool limits)—use both fields when
      * mirroring in-app behavior.
      *
+     * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+     * turn runs the agent's own agent model. An agent that has none, including the
+     * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+     * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+     * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+     * request still runs Magpie 3.0.
+     *
      * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
      * **Execute** in the web app / `full_agent`):
      *
      * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-     * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-     *   built to handle a broader range of real-world tasks.
+     * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+     *   a broader range of real-world tasks.
      * - `magpie-1.1` — Previous-generation full agent model.
      *
      * **Extended** (search-focused; aligns with **Extended** in the web app /
@@ -1123,10 +1499,10 @@ export namespace ConverseParams {
      * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
      *   400 error will be returned if tools are specified.
      *
-     * **BETA**: Magpie 3.0. Behavior and schema may change.
+     * **Magpie 3.0**:
      *
-     * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-     *   flags do not apply to this request.
+     * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+     *   not apply to this request.
      *
      * Can also accept any custom string value for future model versions.
      */

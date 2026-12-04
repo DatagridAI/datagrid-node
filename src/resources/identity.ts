@@ -11,6 +11,51 @@ export class IdentityResource extends APIResource {
   retrieve(options?: Core.RequestOptions): Core.APIPromise<Identity> {
     return this._client.get('/identity', options);
   }
+
+  /**
+   * Returns the authenticated user's data-sharing consent together with the
+   * effective consent after administrator settings are applied. When
+   * `effective_consent` is `false` with reason `disabled_by_administrator`, feedback
+   * is not shared regardless of `consent`, so clients should hide the consent prompt
+   * and feedback controls.
+   */
+  retrieveDataSharingOptIn(options?: Core.RequestOptions): Core.APIPromise<DataSharingOptIn> {
+    return this._client.get('/identity/data-sharing-opt-in', options);
+  }
+
+  /**
+   * Sets the authenticated user's data-sharing consent. Only a user session may
+   * change consent; an API key is refused. The response returns the resulting
+   * effective consent, which can still be `false` when an administrator has disabled
+   * data sharing.
+   */
+  updateDataSharingOptIn(
+    body: IdentityUpdateDataSharingOptInParams,
+    options?: Core.RequestOptions,
+  ): Core.APIPromise<DataSharingOptIn> {
+    return this._client.put('/identity/data-sharing-opt-in', { body, ...options });
+  }
+}
+
+export interface DataSharingOptIn {
+  /**
+   * The user's own data-sharing choice. `null` until the user answers.
+   */
+  consent: boolean | null;
+
+  /**
+   * Whether the user's feedback is shared after administrator settings apply.
+   * `false` when an account or teamspace administrator disabled data sharing,
+   * whatever `consent` is.
+   */
+  effective_consent: boolean | null;
+
+  object: 'data_sharing_opt_in';
+
+  /**
+   * The setting that determined `effective_consent`.
+   */
+  reason: 'disabled_by_administrator' | 'user_preference';
 }
 
 export interface Identity {
@@ -53,7 +98,7 @@ export interface Identity {
 
 export interface IdentityProcore {
   /**
-   * The Procore company ID the current teamspace's account is linked to.
+   * The Procore company ID the teamspace's account is linked to.
    */
   company_id: string;
 
@@ -63,10 +108,16 @@ export interface IdentityProcore {
   company_name: string;
 
   /**
-   * The Procore project ID the current teamspace is bound to. Omitted when the
-   * teamspace is not project-scoped.
+   * The Procore project ID the teamspace is bound to. Omitted when the teamspace is
+   * not project-scoped.
    */
   project_id?: string;
+
+  /**
+   * The name of the Procore project the teamspace is bound to, as stored in
+   * Datagrid. Omitted when `project_id` is omitted or no name is stored.
+   */
+  project_name?: string;
 
   /**
    * The Procore zone the company lives in. Omitted when unknown.
@@ -115,10 +166,27 @@ export namespace IdentityTeamspace {
   }
 }
 
+export interface UpdateDataSharingOptInRequest {
+  /**
+   * Whether the user agrees to data sharing.
+   */
+  consent: boolean;
+}
+
+export interface IdentityUpdateDataSharingOptInParams {
+  /**
+   * Whether the user agrees to data sharing.
+   */
+  consent: boolean;
+}
+
 export declare namespace IdentityResource {
   export {
+    type DataSharingOptIn as DataSharingOptIn,
     type Identity as Identity,
     type IdentityProcore as IdentityProcore,
     type IdentityTeamspace as IdentityTeamspace,
+    type UpdateDataSharingOptInRequest as UpdateDataSharingOptInRequest,
+    type IdentityUpdateDataSharingOptInParams as IdentityUpdateDataSharingOptInParams,
   };
 }

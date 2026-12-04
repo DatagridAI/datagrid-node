@@ -17,8 +17,7 @@ export class Converse extends APIResource {
    * Inline skills are made **available** to the agent, not force-applied. Supplying
    * a skill does not guarantee the agent follows its procedure. Request-scoped
    * skills require a skills-capable agent model set via `config.agent_model`: Magpie
-   * 2.5, Magpie 2.5 Reporting, or Magpie 3.0. Any other model (including Magpie 2.5
-   * Flash) returns a `400`.
+   * 2.5 or Magpie 3.0. Any other model (including Magpie 2.5 Flash) returns a `400`.
    *
    * The request body is the stable Converse body plus the optional top-level
    * `skills` array; all other behavior matches `POST /converse`.
@@ -55,7 +54,11 @@ export interface BetaConverseRequest {
   /**
    * Determines how the API routes the converse request to an agent.
    */
-  agent_routing?: BetaConverseRequest.Auto | BetaConverseRequest.Manual | null;
+  agent_routing?:
+    | BetaConverseRequest.Auto
+    | BetaConverseRequest.Manual
+    | BetaConverseRequest.Orchestrator
+    | null;
 
   /**
    * Controls how the agent processes the request for this turn. Matches the chat
@@ -66,9 +69,8 @@ export interface BetaConverseRequest {
    * (`full_agent`). When set to `auto`, the request also runs as **Execute**
    * (`full_agent`); Auto is currently accepted for compatibility but does not
    * predict Ask, Extended, or Execute per message. When set to a concrete mode, that
-   * concrete mode is used directly. The default `agent_model` for Execute is
-   * `magpie-2.5` unless `config.agent_model` explicitly sets another supported
-   * model.
+   * concrete mode is used directly. When `config.agent_model` is omitted, Execute
+   * runs the agent's own agent model, or `magpie-3.0` when the agent has none.
    */
   chat_mode?: 'auto' | 'full_agent' | 'light_agent' | 'llm_router' | null;
 
@@ -105,9 +107,9 @@ export interface BetaConverseRequest {
   generate_title?: boolean | null;
 
   /**
-   * When set to false, tool call and reasoning step events are omitted from SSE
-   * streams. Non-streaming responses always include the tool_calls and reasoning
-   * fields (as null when empty).
+   * When set to false, tool call, reasoning step and delegation events are omitted
+   * from SSE streams. Non-streaming responses always include the tool_calls and
+   * reasoning fields (as null when empty).
    */
   include_steps?: boolean | null;
 
@@ -335,12 +337,19 @@ export namespace BetaConverseRequest {
        * set **`config.agent_model`** (model tier and tool limits)—use both fields when
        * mirroring in-app behavior.
        *
+       * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+       * turn runs the agent's own agent model. An agent that has none, including the
+       * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+       * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+       * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+       * request still runs Magpie 3.0.
+       *
        * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
        * **Execute** in the web app / `full_agent`):
        *
        * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-       * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-       *   built to handle a broader range of real-world tasks.
+       * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+       *   a broader range of real-world tasks.
        * - `magpie-1.1` — Previous-generation full agent model.
        *
        * **Extended** (search-focused; aligns with **Extended** in the web app /
@@ -356,10 +365,10 @@ export namespace BetaConverseRequest {
        * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
        *   400 error will be returned if tools are specified.
        *
-       * **BETA**: Magpie 3.0. Behavior and schema may change.
+       * **Magpie 3.0**:
        *
-       * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-       *   flags do not apply to this request.
+       * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+       *   not apply to this request.
        *
        * Can also accept any custom string value for future model versions.
        */
@@ -588,6 +597,21 @@ export namespace BetaConverseRequest {
   }
 
   /**
+   * The Teamspace's orchestrator answers the turn and delegates parts of it to
+   * specialist agents. The response reports the orchestrator as `agent_id`. A
+   * conversation started in this mode stays with the orchestrator when a later turn
+   * sends only `conversation_id`. Only a personal conversation can be continued in
+   * this mode. The orchestrator cannot be named as `agent_id` or as a `manual`
+   * target.
+   */
+  export interface Orchestrator {
+    /**
+     * The Teamspace's orchestrator answers and delegates to specialist agents.
+     */
+    mode: 'orchestrator';
+  }
+
+  /**
    * Override the agent config for this converse call. This is applied as a partial
    * override.
    */
@@ -599,12 +623,19 @@ export namespace BetaConverseRequest {
      * set **`config.agent_model`** (model tier and tool limits)—use both fields when
      * mirroring in-app behavior.
      *
+     * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+     * turn runs the agent's own agent model. An agent that has none, including the
+     * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+     * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+     * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+     * request still runs Magpie 3.0.
+     *
      * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
      * **Execute** in the web app / `full_agent`):
      *
      * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-     * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-     *   built to handle a broader range of real-world tasks.
+     * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+     *   a broader range of real-world tasks.
      * - `magpie-1.1` — Previous-generation full agent model.
      *
      * **Extended** (search-focused; aligns with **Extended** in the web app /
@@ -620,10 +651,10 @@ export namespace BetaConverseRequest {
      * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
      *   400 error will be returned if tools are specified.
      *
-     * **BETA**: Magpie 3.0. Behavior and schema may change.
+     * **Magpie 3.0**:
      *
-     * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-     *   flags do not apply to this request.
+     * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+     *   not apply to this request.
      *
      * Can also accept any custom string value for future model versions.
      */
@@ -1013,7 +1044,11 @@ export interface ConverseConverseParams {
   /**
    * Determines how the API routes the converse request to an agent.
    */
-  agent_routing?: ConverseConverseParams.Auto | ConverseConverseParams.Manual | null;
+  agent_routing?:
+    | ConverseConverseParams.Auto
+    | ConverseConverseParams.Manual
+    | ConverseConverseParams.Orchestrator
+    | null;
 
   /**
    * Controls how the agent processes the request for this turn. Matches the chat
@@ -1024,9 +1059,8 @@ export interface ConverseConverseParams {
    * (`full_agent`). When set to `auto`, the request also runs as **Execute**
    * (`full_agent`); Auto is currently accepted for compatibility but does not
    * predict Ask, Extended, or Execute per message. When set to a concrete mode, that
-   * concrete mode is used directly. The default `agent_model` for Execute is
-   * `magpie-2.5` unless `config.agent_model` explicitly sets another supported
-   * model.
+   * concrete mode is used directly. When `config.agent_model` is omitted, Execute
+   * runs the agent's own agent model, or `magpie-3.0` when the agent has none.
    */
   chat_mode?: 'auto' | 'full_agent' | 'light_agent' | 'llm_router' | null;
 
@@ -1063,9 +1097,9 @@ export interface ConverseConverseParams {
   generate_title?: boolean | null;
 
   /**
-   * When set to false, tool call and reasoning step events are omitted from SSE
-   * streams. Non-streaming responses always include the tool_calls and reasoning
-   * fields (as null when empty).
+   * When set to false, tool call, reasoning step and delegation events are omitted
+   * from SSE streams. Non-streaming responses always include the tool_calls and
+   * reasoning fields (as null when empty).
    */
   include_steps?: boolean | null;
 
@@ -1293,12 +1327,19 @@ export namespace ConverseConverseParams {
        * set **`config.agent_model`** (model tier and tool limits)—use both fields when
        * mirroring in-app behavior.
        *
+       * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+       * turn runs the agent's own agent model. An agent that has none, including the
+       * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+       * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+       * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+       * request still runs Magpie 3.0.
+       *
        * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
        * **Execute** in the web app / `full_agent`):
        *
        * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-       * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-       *   built to handle a broader range of real-world tasks.
+       * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+       *   a broader range of real-world tasks.
        * - `magpie-1.1` — Previous-generation full agent model.
        *
        * **Extended** (search-focused; aligns with **Extended** in the web app /
@@ -1314,10 +1355,10 @@ export namespace ConverseConverseParams {
        * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
        *   400 error will be returned if tools are specified.
        *
-       * **BETA**: Magpie 3.0. Behavior and schema may change.
+       * **Magpie 3.0**:
        *
-       * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-       *   flags do not apply to this request.
+       * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+       *   not apply to this request.
        *
        * Can also accept any custom string value for future model versions.
        */
@@ -1546,6 +1587,21 @@ export namespace ConverseConverseParams {
   }
 
   /**
+   * The Teamspace's orchestrator answers the turn and delegates parts of it to
+   * specialist agents. The response reports the orchestrator as `agent_id`. A
+   * conversation started in this mode stays with the orchestrator when a later turn
+   * sends only `conversation_id`. Only a personal conversation can be continued in
+   * this mode. The orchestrator cannot be named as `agent_id` or as a `manual`
+   * target.
+   */
+  export interface Orchestrator {
+    /**
+     * The Teamspace's orchestrator answers and delegates to specialist agents.
+     */
+    mode: 'orchestrator';
+  }
+
+  /**
    * Override the agent config for this converse call. This is applied as a partial
    * override.
    */
@@ -1557,12 +1613,19 @@ export namespace ConverseConverseParams {
      * set **`config.agent_model`** (model tier and tool limits)—use both fields when
      * mirroring in-app behavior.
      *
+     * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+     * turn runs the agent's own agent model. An agent that has none, including the
+     * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+     * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+     * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+     * request still runs Magpie 3.0.
+     *
      * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
      * **Execute** in the web app / `full_agent`):
      *
      * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-     * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-     *   built to handle a broader range of real-world tasks.
+     * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+     *   a broader range of real-world tasks.
      * - `magpie-1.1` — Previous-generation full agent model.
      *
      * **Extended** (search-focused; aligns with **Extended** in the web app /
@@ -1578,10 +1641,10 @@ export namespace ConverseConverseParams {
      * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
      *   400 error will be returned if tools are specified.
      *
-     * **BETA**: Magpie 3.0. Behavior and schema may change.
+     * **Magpie 3.0**:
      *
-     * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-     *   flags do not apply to this request.
+     * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+     *   not apply to this request.
      *
      * Can also accept any custom string value for future model versions.
      */
