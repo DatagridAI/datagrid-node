@@ -82,6 +82,12 @@ export interface AISource {
   page_numbers?: Array<number>;
 
   /**
+   * A short markdown excerpt of the source text that the answer was grounded on;
+   * long text is truncated. Omitted when the source has no text.
+   */
+  snippet?: string;
+
+  /**
    * Name of the table this source belongs to, if applicable.
    */
   table_name?: string;
