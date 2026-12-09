@@ -251,6 +251,8 @@ export interface BatchPrediction {
     | 'gpt-5-mini'
     | 'gpt-5'
     | 'gpt-5.1'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'claude-sonnet-4@20250514'
     | 'claude-opus-4-1@20250805'
     | 'claude-haiku-4-5@20251001'
@@ -267,6 +269,12 @@ export interface BatchPrediction {
     | 'anthropic.claude-opus-4-6-v1'
     | 'anthropic.claude-opus-4-7'
     | 'anthropic.claude-opus-4-8'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0';
 
   /**
@@ -443,6 +451,8 @@ export interface BatchPredictionCreateParams {
     | 'gpt-5-mini'
     | 'gpt-5'
     | 'gpt-5.1'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'claude-sonnet-4@20250514'
     | 'claude-opus-4-1@20250805'
     | 'claude-haiku-4-5@20251001'
@@ -459,6 +469,12 @@ export interface BatchPredictionCreateParams {
     | 'anthropic.claude-opus-4-6-v1'
     | 'anthropic.claude-opus-4-7'
     | 'anthropic.claude-opus-4-8'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0';
 
   /**
