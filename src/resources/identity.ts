@@ -90,6 +90,17 @@ export interface Identity {
   user_id: string;
 
   /**
+   * The marketplace client the caller signed in through, for requests made with a
+   * Procore AI Edge token. `unbound` means the sign-in has no marketplace recorded.
+   * Omitted when the marketplace could not be looked up, and for every credential
+   * that is not a Procore AI Edge token, such as an API key. Use it for attribution
+   * and presentation only, never to decide access: the value is recorded at sign-in
+   * and does not prove which client is calling. More values may be added; treat one
+   * you do not recognise as unknown.
+   */
+  marketplace_client?: 'claude' | 'chatgpt' | 'gemini' | 'microsoft-copilot' | 'other' | 'unbound';
+
+  /**
    * The Procore company and project the current teamspace is bound to. Omitted when
    * the teamspace's account is not linked to a Procore company.
    */

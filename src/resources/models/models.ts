@@ -52,9 +52,18 @@ export interface Model {
   object: 'model';
 
   /**
-   * The company that provides the model.
+   * The display name of the company that provides the model, including the serving
+   * platform when it differs, e.g. `Anthropic (via AWS Bedrock)`. Use `provider_id`
+   * to identify the provider.
    */
   provider: string;
+
+  /**
+   * The stable identifier of the company that provides the model, the same for every
+   * serving platform. `datagrid` for `agent` models. Matches the values in
+   * `disabled_providers` on `LlmPolicy`.
+   */
+  provider_id: 'google' | 'anthropic' | 'openAI' | 'amazon' | 'xAI' | 'cohere' | 'datagrid';
 
   /**
    * Whether the model is an agent model or an LLM.
