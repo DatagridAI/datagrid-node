@@ -33,6 +33,8 @@ describe('top level methods', () => {
         custom_prompt: 'custom_prompt',
         disabled_agent_tools: ['string'],
         disabled_tools: ['string'],
+        effort: 'Low',
+        instructions: 'instructions',
         knowledge_ids: ['string'],
         llm_model: 'gemini-2.0-flash',
         mcp_servers: [

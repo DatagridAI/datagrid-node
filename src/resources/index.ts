@@ -14,6 +14,16 @@ export {
   type AgentGenerateParams,
 } from './agents/agents';
 export {
+  AgenticAutomationRunsCursorIDPage,
+  AgenticAutomations,
+  type AgenticAutomation,
+  type AgenticAutomationRun,
+  type AppEventAgenticAutomation,
+  type AgenticAutomationCreateEventParams,
+  type AgenticAutomationCreateScheduledParams,
+  type AgenticAutomationListRunsParams,
+} from './agentic-automations';
+export {
   BatchPredictionsAfterCursorPage,
   BatchPredictions,
   type BatchPrediction,
@@ -101,7 +111,15 @@ export {
   type KnowledgeCreatedPayload,
   type ResizePayload,
 } from './i-frame-events';
-export { IdentityResource, type Identity, type IdentityProcore, type IdentityTeamspace } from './identity';
+export {
+  IdentityResource,
+  type DataSharingOptIn,
+  type Identity,
+  type IdentityProcore,
+  type IdentityTeamspace,
+  type UpdateDataSharingOptInRequest,
+  type IdentityUpdateDataSharingOptInParams,
+} from './identity';
 export {
   KnowledgesCursorIDPage,
   KnowledgeResource,
@@ -117,7 +135,7 @@ export {
   type KnowledgeConnectParams,
 } from './knowledge/knowledge';
 export { Memory } from './memory/memory';
-export { Models, type Model, type ModelListResponse } from './models';
+export { Models, type Model, type ModelListResponse } from './models/models';
 export { Organization } from './organization/organization';
 export {
   PagesCursorIDPage,
