@@ -215,10 +215,13 @@ Types:
 
 - <code><a href="./src/resources/agentic-automations.ts">AgenticAutomation</a></code>
 - <code><a href="./src/resources/agentic-automations.ts">AgenticAutomationRun</a></code>
+- <code><a href="./src/resources/agentic-automations.ts">AnyAgenticAutomation</a></code>
 - <code><a href="./src/resources/agentic-automations.ts">AppEventAgenticAutomation</a></code>
 
 Methods:
 
+- <code title="get /agentic-automations/{id}">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">retrieve</a>(id) -> AnyAgenticAutomation</code>
+- <code title="delete /agentic-automations/{id}">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">delete</a>(id) -> void</code>
 - <code title="post /agentic-automations/event">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">createEvent</a>({ ...params }) -> AppEventAgenticAutomation</code>
 - <code title="post /agentic-automations/scheduled">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">createScheduled</a>({ ...params }) -> AgenticAutomation</code>
 - <code title="get /agentic-automations/runs">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">listRuns</a>({ ...params }) -> AgenticAutomationRunsCursorIDPage</code>

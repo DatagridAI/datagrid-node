@@ -9,6 +9,42 @@ const client = new Datagrid({
 });
 
 describe('resource agenticAutomations', () => {
+  test('retrieve', async () => {
+    const responsePromise = client.agenticAutomations.retrieve('id');
+    const rawResponse = await responsePromise.asResponse();
+    expect(rawResponse).toBeInstanceOf(Response);
+    const response = await responsePromise;
+    expect(response).not.toBeInstanceOf(Response);
+    const dataAndResponse = await responsePromise.withResponse();
+    expect(dataAndResponse.data).toBe(response);
+    expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  test('retrieve: request options instead of params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(
+      client.agenticAutomations.retrieve('id', { path: '/_stainless_unknown_path' }),
+    ).rejects.toThrow(Datagrid.NotFoundError);
+  });
+
+  test('delete', async () => {
+    const responsePromise = client.agenticAutomations.delete('id');
+    const rawResponse = await responsePromise.asResponse();
+    expect(rawResponse).toBeInstanceOf(Response);
+    const response = await responsePromise;
+    expect(response).not.toBeInstanceOf(Response);
+    const dataAndResponse = await responsePromise.withResponse();
+    expect(dataAndResponse.data).toBe(response);
+    expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  test('delete: request options instead of params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(
+      client.agenticAutomations.delete('id', { path: '/_stainless_unknown_path' }),
+    ).rejects.toThrow(Datagrid.NotFoundError);
+  });
+
   test('createEvent: only required params', async () => {
     const responsePromise = client.agenticAutomations.createEvent({
       agent_id: 'agent_id',

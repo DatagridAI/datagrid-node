@@ -29,6 +29,7 @@ import {
   AgenticAutomationRun,
   AgenticAutomationRunsCursorIDPage,
   AgenticAutomations,
+  AnyAgenticAutomation,
   AppEventAgenticAutomation,
 } from './resources/agentic-automations';
 import {
@@ -661,6 +662,7 @@ export declare namespace Datagrid {
     AgenticAutomations as AgenticAutomations,
     type AgenticAutomation as AgenticAutomation,
     type AgenticAutomationRun as AgenticAutomationRun,
+    type AnyAgenticAutomation as AnyAgenticAutomation,
     type AppEventAgenticAutomation as AppEventAgenticAutomation,
     AgenticAutomationRunsCursorIDPage as AgenticAutomationRunsCursorIDPage,
     type AgenticAutomationCreateEventParams as AgenticAutomationCreateEventParams,

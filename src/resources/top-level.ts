@@ -260,6 +260,7 @@ export type Properties =
   | Properties.ConverseCitationsEvent
   | Properties.ConverseGeneratedTitleEvent
   | Properties.ConverseSkillsEvent
+  | Properties.ConverseActionEvent
   | Properties.ConverseContentMessageDeltaEvent
   | Properties.ConverseContentMessageRetractEvent
   | Properties.ConverseToolCallDeltaEvent
@@ -658,6 +659,85 @@ export namespace Properties {
          * The slash key used to invoke the skill (without leading slash).
          */
         slash_key: string;
+      }
+    }
+  }
+
+  export interface ConverseActionEvent {
+    data: ConverseActionEvent.Data;
+
+    /**
+     * Type of the event, which is always action
+     */
+    event: 'action';
+  }
+
+  export namespace ConverseActionEvent {
+    export interface Data {
+      /**
+       * A staged human-in-the-loop confirmPayload action. Emitted once per persisted
+       * payload on the halt; the write to the connected system has not run yet.
+       */
+      action: Data.Action;
+
+      /**
+       * The ID of the agent used for the converse.
+       */
+      agent_id: string;
+
+      /**
+       * The ID of the agent conversation.
+       */
+      conversation_id: string;
+
+      /**
+       * The chat mode used for this response turn when available.
+       */
+      chat_mode?: 'full_agent' | 'light_agent' | 'llm_router' | null;
+    }
+
+    export namespace Data {
+      /**
+       * A staged human-in-the-loop confirmPayload action. Emitted once per persisted
+       * payload on the halt; the write to the connected system has not run yet.
+       */
+      export interface Action {
+        /**
+         * Copilot that owns the persisted payload. The specialist id when a specialist
+         * prepared the panel, otherwise this turn's agent_id.
+         */
+        copilot_id: string;
+
+        /**
+         * Agent explanation of the staged action.
+         */
+        explanation: string;
+
+        /**
+         * ID of the persisted ActionPayload, scoped by this event's copilot_id rather than
+         * agent_id. Reviewing, submitting, or cancelling a staged payload is supported for
+         * first-party clients only and is not exposed in the public API.
+         */
+        payload_id: string;
+
+        /**
+         * Always staging on this turn. The payload has been persisted and the write has
+         * not run.
+         */
+        status: 'staging';
+
+        /**
+         * Human-readable action title shown on the review sheet.
+         */
+        title: string;
+
+        /**
+         * Tool identifier that produced the staged payload (for example an MCP create tool
+         * id).
+         */
+        tool_id: string;
+
+        type: 'confirmPayload';
       }
     }
   }

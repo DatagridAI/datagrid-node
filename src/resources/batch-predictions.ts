@@ -193,7 +193,9 @@ export interface BatchPrediction {
 
   /**
    * Batch-level terminal error details for `failed`, `cancelled`, or `expired`
-   * batches; otherwise `null`.
+   * batches, and for a `completed` batch that a credit cap or running out of credits
+   * stopped early (`daily_credit_cap_reached`, `monthly_credit_cap_reached`, or
+   * `credits_exhausted`); otherwise `null`.
    */
   error: ProblemDetails | null;
 
@@ -359,7 +361,10 @@ export interface BatchPredictionResultLine {
 
   /**
    * Problem details when `status` is `errored`, `canceled`, or `expired`; otherwise
-   * `null`.
+   * `null`. An item cancelled because the batch reached a credit cap or ran out of
+   * credits has the stop's type (`daily_credit_cap_reached`,
+   * `monthly_credit_cap_reached` or `credits_exhausted`); on a `completed` batch
+   * this matches the batch `error`.
    */
   error: ProblemDetails | null;
 

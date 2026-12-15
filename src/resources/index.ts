@@ -18,6 +18,7 @@ export {
   AgenticAutomations,
   type AgenticAutomation,
   type AgenticAutomationRun,
+  type AnyAgenticAutomation,
   type AppEventAgenticAutomation,
   type AgenticAutomationCreateEventParams,
   type AgenticAutomationCreateScheduledParams,

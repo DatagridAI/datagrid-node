@@ -7,6 +7,42 @@ import { CursorIDPage, type CursorIDPageParams } from '../pagination';
 
 export class AgenticAutomations extends APIResource {
   /**
+   * Get one agentic automation by its ID. The response has the same shape that
+   * creating the automation returns, with its current values: a scheduled automation
+   * has `kind` set to `scheduled` and `last_run_at` set to its latest run (null
+   * until it has run), and an app-event automation has `kind` set to `app_event`.
+   *
+   * @example
+   * ```ts
+   * const anyAgenticAutomation =
+   *   await client.agenticAutomations.retrieve('id');
+   * ```
+   */
+  retrieve(id: string, options?: Core.RequestOptions): Core.APIPromise<AnyAgenticAutomation> {
+    return this._client.get(`/agentic-automations/${id}`, options);
+  }
+
+  /**
+   * Delete an automation. It stops running and leaves the lists, but its run history
+   * stays readable. For an app-event automation, the app's webhook is removed first.
+   * If the app cannot remove it, nothing is deleted and the call returns 502. Retry
+   * the delete. Deleting a scheduled automation needs the delete permission on
+   * navigation items. Deleting an app-event automation also needs the manage
+   * automations permission. Only Procore app-event automations can be deleted.
+   *
+   * @example
+   * ```ts
+   * await client.agenticAutomations.delete('id');
+   * ```
+   */
+  delete(id: string, options?: Core.RequestOptions): Core.APIPromise<void> {
+    return this._client.delete(`/agentic-automations/${id}`, {
+      ...options,
+      headers: { Accept: '*/*', ...options?.headers },
+    });
+  }
+
+  /**
    * Create an automation that runs an agent when an event happens in a connected
    * app. When `enabled` is `true`, the webhook for the app is registered before the
    * automation is saved. If the save fails, the webhook is removed again. `agent_id`
@@ -149,7 +185,7 @@ export interface AgenticAutomation {
   enabled: boolean;
 
   /**
-   * What the automation is. `scheduled` for this route.
+   * What the automation is. `scheduled` for a scheduled automation.
    */
   kind: 'scheduled';
 
@@ -174,12 +210,12 @@ export interface AgenticAutomation {
   object: 'agentic_automation';
 
   /**
-   * Additional delivery address, when one is stored. Not set by this route.
+   * Additional delivery address, when one is stored.
    */
   output_channel_id: string | null;
 
   /**
-   * Additional delivery transport, when one is stored. Not set by this route.
+   * Additional delivery transport, when one is stored.
    */
   output_channel_type: string | null;
 
@@ -355,6 +391,12 @@ export interface AgenticAutomationRun {
   type: 'scheduled' | 'app_event';
 }
 
+/**
+ * An agentic automation of either kind: `AgenticAutomation` when `kind` is
+ * `scheduled`, `AppEventAgenticAutomation` when `kind` is `app_event`.
+ */
+export type AnyAgenticAutomation = AgenticAutomation | AppEventAgenticAutomation;
+
 export interface AppEventAgenticAutomation {
   /**
    * Unique identifier for the automation.
@@ -389,7 +431,7 @@ export interface AppEventAgenticAutomation {
   enabled: boolean;
 
   /**
-   * What the automation is. `app_event` for this route.
+   * What the automation is. `app_event` for an app-event automation.
    */
   kind: 'app_event';
 
@@ -603,6 +645,7 @@ export declare namespace AgenticAutomations {
   export {
     type AgenticAutomation as AgenticAutomation,
     type AgenticAutomationRun as AgenticAutomationRun,
+    type AnyAgenticAutomation as AnyAgenticAutomation,
     type AppEventAgenticAutomation as AppEventAgenticAutomation,
     AgenticAutomationRunsCursorIDPage as AgenticAutomationRunsCursorIDPage,
     type AgenticAutomationCreateEventParams as AgenticAutomationCreateEventParams,
