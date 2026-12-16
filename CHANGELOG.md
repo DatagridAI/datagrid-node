@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.19.0](https://github.com/DatagridAI/datagrid-node/compare/v0.18.0...v0.19.0) (2026-12-16)
+
+
+### Features
+
+* **api:** api update ([4841c63](https://github.com/DatagridAI/datagrid-node/commit/4841c6365db70b0d1c3a20f97811f92f71f6f85c))
+* **api:** api update ([c664499](https://github.com/DatagridAI/datagrid-node/commit/c664499b44de31cf402242c00b388eb95dc831ac))
+* **api:** api update ([87b8cb8](https://github.com/DatagridAI/datagrid-node/commit/87b8cb851383a638c028be6f88be608f035736d6))
+* **api:** api update ([6a65fc2](https://github.com/DatagridAI/datagrid-node/commit/6a65fc2ccc1f063c84d3861040673db1d9685055))
+* **api:** api update ([10678f8](https://github.com/DatagridAI/datagrid-node/commit/10678f8d1532d361dc12059d8e2989d7868281e2))
+* **api:** api update ([2af3aff](https://github.com/DatagridAI/datagrid-node/commit/2af3aff3da17259cf128f4759cb5bd96f63c5cc9))
+* **api:** api update ([b24177c](https://github.com/DatagridAI/datagrid-node/commit/b24177c15acedc1dcf5725420bf404017a667b8e))
+* **api:** api update ([d630dec](https://github.com/DatagridAI/datagrid-node/commit/d630dec4569974973ac074a505e1da25612dddd3))
+* **api:** api update ([53dddd3](https://github.com/DatagridAI/datagrid-node/commit/53dddd3f33fecf379432f7833b09e18d6ee0ed97))
+* **api:** api update ([e3527d7](https://github.com/DatagridAI/datagrid-node/commit/e3527d78ad1ba1321d067f1e3f1049c7a36d8d09))
+* **api:** api update ([0f59084](https://github.com/DatagridAI/datagrid-node/commit/0f5908437b7cd46ee62b3297d1c12d363d01b2b3))
+* **api:** api update ([434773c](https://github.com/DatagridAI/datagrid-node/commit/434773cf3ea9f8832e588fdfe070fbefe5e28a6c))
+* **api:** api update ([b1b9d62](https://github.com/DatagridAI/datagrid-node/commit/b1b9d62074d9b65eaf0f2b858e798be15d8c733e))
+* **api:** api update ([ef03f66](https://github.com/DatagridAI/datagrid-node/commit/ef03f6651599c08b6f19453918e631a740914c44))
+
 ## [0.18.0](https://github.com/DatagridAI/datagrid-node/compare/v0.17.2...v0.18.0) (2026-11-05)
 
 
