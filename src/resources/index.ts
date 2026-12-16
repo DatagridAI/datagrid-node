@@ -23,6 +23,7 @@ export {
   type AgenticAutomationCreateEventParams,
   type AgenticAutomationCreateScheduledParams,
   type AgenticAutomationListRunsParams,
+  type AgenticAutomationUpdateEventParams,
 } from './agentic-automations';
 export {
   BatchPredictionsAfterCursorPage,

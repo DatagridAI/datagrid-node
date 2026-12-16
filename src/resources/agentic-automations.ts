@@ -8,9 +8,10 @@ import { CursorIDPage, type CursorIDPageParams } from '../pagination';
 export class AgenticAutomations extends APIResource {
   /**
    * Get one agentic automation by its ID. The response has the same shape that
-   * creating the automation returns, with its current values: a scheduled automation
-   * has `kind` set to `scheduled` and `last_run_at` set to its latest run (null
-   * until it has run), and an app-event automation has `kind` set to `app_event`.
+   * creating the automation returns, with its current values: `last_run_at` is the
+   * automation's latest run (null until it has run). A scheduled automation has
+   * `kind` set to `scheduled` and `app_event` set to null; an app-event automation
+   * has `kind` set to `app_event` and `scheduled` set to null.
    *
    * @example
    * ```ts
@@ -143,6 +144,29 @@ export class AgenticAutomations extends APIResource {
    */
   retrieveRun(id: string, options?: Core.RequestOptions): Core.APIPromise<AgenticAutomationRun> {
     return this._client.get(`/agentic-automations/runs/${id}`, options);
+  }
+
+  /**
+   * Update an app-event automation's metadata. Only the fields you send change. Send
+   * `null` for `description` or `run_conditions` to clear it. `name` cannot be
+   * cleared. The app cannot change: `application_id` is not accepted, so create a
+   * new automation to use another app. Changes that would register or remove the app
+   * webhook (`enabled` changing, or `trigger_event` changing on an enabled
+   * automation or one that still has a webhook subscription) are not supported yet
+   * and return 422. The caller needs the manage automations permission.
+   *
+   * @example
+   * ```ts
+   * const appEventAgenticAutomation =
+   *   await client.agenticAutomations.updateEvent('id');
+   * ```
+   */
+  updateEvent(
+    id: string,
+    body: AgenticAutomationUpdateEventParams,
+    options?: Core.RequestOptions,
+  ): Core.APIPromise<AppEventAgenticAutomation> {
+    return this._client.patch(`/agentic-automations/event/${id}`, { body, ...options });
   }
 }
 
@@ -436,6 +460,11 @@ export interface AppEventAgenticAutomation {
   kind: 'app_event';
 
   /**
+   * ISO 8601 timestamp of the latest run. Null until the automation has run.
+   */
+  last_run_at: string | null;
+
+  /**
    * The user who last updated the automation.
    */
   last_updated_by_id: string;
@@ -459,6 +488,11 @@ export interface AppEventAgenticAutomation {
    * Additional delivery transport, when one is stored.
    */
   output_channel_type: string | null;
+
+  /**
+   * Scheduled fields. Always null for an app-event automation.
+   */
+  scheduled: unknown | null;
 
   /**
    * ISO 8601 timestamp of the last modification.
@@ -639,6 +673,34 @@ export interface AgenticAutomationListRunsParams extends CursorIDPageParams {
   type?: 'scheduled' | 'app_event';
 }
 
+export interface AgenticAutomationUpdateEventParams {
+  /**
+   * Free-text description. Send `null` to clear it.
+   */
+  description?: string | null;
+
+  /**
+   * Whether the automation is active. Changing it is not supported yet and returns
+   * 422; send the current value or leave it out.
+   */
+  enabled?: boolean;
+
+  /**
+   * Human-readable name for the automation. Cannot be cleared.
+   */
+  name?: string;
+
+  /**
+   * Free-text conditions an event must meet. Send `null` to clear it.
+   */
+  run_conditions?: string | null;
+
+  /**
+   * The event to run on, in the form `resource:event`.
+   */
+  trigger_event?: string;
+}
+
 AgenticAutomations.AgenticAutomationRunsCursorIDPage = AgenticAutomationRunsCursorIDPage;
 
 export declare namespace AgenticAutomations {
@@ -651,5 +713,6 @@ export declare namespace AgenticAutomations {
     type AgenticAutomationCreateEventParams as AgenticAutomationCreateEventParams,
     type AgenticAutomationCreateScheduledParams as AgenticAutomationCreateScheduledParams,
     type AgenticAutomationListRunsParams as AgenticAutomationListRunsParams,
+    type AgenticAutomationUpdateEventParams as AgenticAutomationUpdateEventParams,
   };
 }

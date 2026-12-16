@@ -226,6 +226,7 @@ Methods:
 - <code title="post /agentic-automations/scheduled">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">createScheduled</a>({ ...params }) -> AgenticAutomation</code>
 - <code title="get /agentic-automations/runs">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">listRuns</a>({ ...params }) -> AgenticAutomationRunsCursorIDPage</code>
 - <code title="get /agentic-automations/runs/{id}">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">retrieveRun</a>(id) -> AgenticAutomationRun</code>
+- <code title="patch /agentic-automations/event/{id}">client.agenticAutomations.<a href="./src/resources/agentic-automations.ts">updateEvent</a>(id, { ...params }) -> AppEventAgenticAutomation</code>
 
 # Agents
 

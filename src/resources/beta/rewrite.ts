@@ -34,9 +34,28 @@ export interface RewriteRequest {
 
 export interface RewriteResponse {
   /**
+   * Credit consumption for this rewrite. `null` when the model reports no token
+   * usage for the call.
+   */
+  credits: RewriteResponse.Credits | null;
+
+  /**
    * The rewritten text.
    */
   rewritten_text: string;
+}
+
+export namespace RewriteResponse {
+  /**
+   * Credit consumption for this rewrite. `null` when the model reports no token
+   * usage for the call.
+   */
+  export interface Credits {
+    /**
+     * The number of credits consumed by the operation.
+     */
+    consumed: number;
+  }
 }
 
 export interface RewriteRewriteTextParams {
