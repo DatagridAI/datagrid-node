@@ -46,6 +46,7 @@ describe('resource search', () => {
       query: 'query',
       display_type: 'dataset',
       limit: 0,
+      max_sources: 1,
       offset: 0,
       record_types: ['rows'],
       skip_ai_generation: true,

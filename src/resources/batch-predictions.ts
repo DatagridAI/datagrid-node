@@ -193,7 +193,9 @@ export interface BatchPrediction {
 
   /**
    * Batch-level terminal error details for `failed`, `cancelled`, or `expired`
-   * batches; otherwise `null`.
+   * batches, and for a `completed` batch that a credit cap or running out of credits
+   * stopped early (`daily_credit_cap_reached`, `monthly_credit_cap_reached`, or
+   * `credits_exhausted`); otherwise `null`.
    */
   error: ProblemDetails | null;
 
@@ -251,6 +253,8 @@ export interface BatchPrediction {
     | 'gpt-5-mini'
     | 'gpt-5'
     | 'gpt-5.1'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'claude-sonnet-4@20250514'
     | 'claude-opus-4-1@20250805'
     | 'claude-haiku-4-5@20251001'
@@ -267,6 +271,12 @@ export interface BatchPrediction {
     | 'anthropic.claude-opus-4-6-v1'
     | 'anthropic.claude-opus-4-7'
     | 'anthropic.claude-opus-4-8'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0';
 
   /**
@@ -351,7 +361,10 @@ export interface BatchPredictionResultLine {
 
   /**
    * Problem details when `status` is `errored`, `canceled`, or `expired`; otherwise
-   * `null`.
+   * `null`. An item cancelled because the batch reached a credit cap or ran out of
+   * credits has the stop's type (`daily_credit_cap_reached`,
+   * `monthly_credit_cap_reached` or `credits_exhausted`); on a `completed` batch
+   * this matches the batch `error`.
    */
   error: ProblemDetails | null;
 
@@ -443,6 +456,8 @@ export interface BatchPredictionCreateParams {
     | 'gpt-5-mini'
     | 'gpt-5'
     | 'gpt-5.1'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'claude-sonnet-4@20250514'
     | 'claude-opus-4-1@20250805'
     | 'claude-haiku-4-5@20251001'
@@ -459,6 +474,12 @@ export interface BatchPredictionCreateParams {
     | 'anthropic.claude-opus-4-6-v1'
     | 'anthropic.claude-opus-4-7'
     | 'anthropic.claude-opus-4-8'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0';
 
   /**

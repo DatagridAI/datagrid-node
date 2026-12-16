@@ -161,20 +161,28 @@ export interface Agent {
    * set **`config.agent_model`** (model tier and tool limits)—use both fields when
    * mirroring in-app behavior.
    *
+   * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+   * turn runs the agent's own agent model. An agent that has none, including the
+   * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+   * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+   * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+   * request still runs Magpie 3.0.
+   *
    * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
    * **Execute** in the web app / `full_agent`):
    *
-   * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-   * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-   *   built to handle a broader range of real-world tasks.
-   * - `magpie-1.1` — Previous-generation full agent model.
+   * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+   *   a broader range of real-world tasks.
    *
-   * **Extended** (search-focused; aligns with **Extended** in the web app /
-   * `light_agent`; not **Ask**):
+   * **Retired** (still accepted; the turn runs on Magpie 3.0, and the response shape
+   * is unchanged):
    *
-   * - `magpie-1.1-flash` — Fast model optimized for RAG use cases. Only supports the
-   *   `semantic_search` tool. A 400 error will be returned if other tools are
-   *   specified.
+   * - `magpie-2.0`, `magpie-1.1` — Former full-agent models.
+   * - `magpie-1.1-flash` — Former Extended model. Requests that specify any tool
+   *   other than `semantic_search` are still rejected with a 400 error.
+   *
+   * Agents saved with a retired agent model also run on Magpie 3.0. Magpie 3.0 does
+   * not use `planning_prompt`.
    *
    * **Direct LLM** (no tool execution; **`agent_model` only**—**Ask** in the web app
    * is `chat_mode: llm_router`, not `magpie-1.1-flash`):
@@ -182,10 +190,14 @@ export interface Agent {
    * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
    *   400 error will be returned if tools are specified.
    *
-   * **BETA**: Magpie 3.0. Behavior and schema may change.
+   * **Magpie 3.0**:
    *
-   * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-   *   flags do not apply to this request.
+   * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+   *   not apply to this request. Configure it with `instructions` and `effort`. When
+   *   set, `instructions` replaces `system_prompt` and `custom_prompt`; it does not
+   *   use `planning_prompt`. An agent created without `agent_model` copies its
+   *   `system_prompt` and `custom_prompt` into `instructions`, so later changes to
+   *   those prompts have no effect.
    *
    * Can also accept any custom string value for future model versions.
    */
@@ -211,7 +223,10 @@ export interface Agent {
   created_at: string;
 
   /**
-   * Use custom prompt to instruct the style and formatting of the agent's response
+   * Magpie 2.5 field. Use custom prompt to instruct the style and formatting of the
+   * agent's response. On Magpie 3.0, use `instructions`, which replace this prompt
+   * when set. Sent in converse `config`, it runs alongside the saved `instructions`
+   * for that turn.
    */
   custom_prompt: string | null;
 
@@ -221,9 +236,36 @@ export interface Agent {
   description: string | null;
 
   /**
+   * Magpie 3.0 effort: how much model capability the agent spends on each turn.
+   * `Low` is the fastest and cheapest, `High` the most capable. Datagrid picks the
+   * model for the effort from the models available to the teamspace. Magpie 2.5
+   * ignores it.
+   *
+   * `config.llm_model` on a `POST /v1/converse` request overrides effort: that turn
+   * runs the requested model. An agent's saved `llm_model` runs only while the agent
+   * has no effort. A Magpie 3.0 agent created without `agent_model` starts at
+   * `Medium`. On create and update, omit the field to keep the current value, or
+   * send `null` to clear it; a value with no available model for the teamspace is
+   * rejected with a 400 error. On `POST /v1/converse`, `config.effort` applies to
+   * that turn only, and only when the agent is saved on Magpie 3.0.
+   */
+  effort: 'Low' | 'Medium' | 'High' | null;
+
+  /**
    * The emoji of the agent
    */
   emoji: string | null;
+
+  /**
+   * Magpie 3.0 instructions: everything the agent should know about its role, how to
+   * work, and how to format its answers, in one field. On Magpie 3.0 they replace
+   * `system_prompt`, `custom_prompt` and `planning_prompt`. Magpie 2.5 ignores them.
+   *
+   * The limit is 65,535 bytes of UTF-8. On create and update, omit the field to keep
+   * the current value, or send `null` to clear it. On `POST /v1/converse`,
+   * `config.instructions` applies to that turn only.
+   */
+  instructions: string | null;
 
   /**
    * @deprecated Deprecated, use corpus instead. Array of Knowledge IDs the agent
@@ -249,6 +291,7 @@ export interface Agent {
     | 'gemini-3.5-flash'
     | 'gemini-3.5-flash-lite'
     | 'gemini-3.6-flash'
+    | 'gemini-3.7-flash'
     | 'gemini-3.8-flash'
     | 'gemini-live-2.5-flash-native-audio'
     | 'gemini-1.5-flash-001'
@@ -266,6 +309,8 @@ export interface Agent {
     | 'claude-sonnet-5'
     | 'claude-opus-5'
     | 'claude-opus-5-5'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'anthropic.claude-haiku-4-5-20251001-v1:0'
     | 'anthropic.claude-sonnet-4-5-20250929-v1:0'
     | 'anthropic.claude-sonnet-4-6'
@@ -276,6 +321,8 @@ export interface Agent {
     | 'anthropic.claude-sonnet-5'
     | 'anthropic.claude-opus-5'
     | 'anthropic.claude-opus-5-5'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
     | 'gpt-4o-mini'
     | 'gpt-4o'
     | 'gpt-4.1-mini'
@@ -290,6 +337,10 @@ export interface Agent {
     | 'openai.gpt-5.6-luna'
     | 'openai.gpt-5.6-sol'
     | 'openai.gpt-5.6-terra'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0'
     | (string & {});
 
@@ -309,13 +360,16 @@ export interface Agent {
   object: 'agent';
 
   /**
-   * Define the planning strategy your AI Agent should use when breaking down tasks
-   * and solving problems
+   * Magpie 2.5 only. Define the planning strategy your AI Agent should use when
+   * breaking down tasks and solving problems. Magpie 3.0 does not use it; put
+   * planning guidance in `instructions`.
    */
   planning_prompt: string | null;
 
   /**
-   * Directs your AI Agent's operational behavior.
+   * Magpie 2.5 field. Directs your AI Agent's operational behavior. On Magpie 3.0,
+   * use `instructions`, which replace this prompt when set. Sent in converse
+   * `config`, it replaces the saved `instructions` for that turn.
    */
   system_prompt: string | null;
 
@@ -401,20 +455,28 @@ export interface AgentListItem {
    * set **`config.agent_model`** (model tier and tool limits)—use both fields when
    * mirroring in-app behavior.
    *
+   * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+   * turn runs the agent's own agent model. An agent that has none, including the
+   * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+   * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+   * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+   * request still runs Magpie 3.0.
+   *
    * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
    * **Execute** in the web app / `full_agent`):
    *
-   * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-   * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-   *   built to handle a broader range of real-world tasks.
-   * - `magpie-1.1` — Previous-generation full agent model.
+   * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+   *   a broader range of real-world tasks.
    *
-   * **Extended** (search-focused; aligns with **Extended** in the web app /
-   * `light_agent`; not **Ask**):
+   * **Retired** (still accepted; the turn runs on Magpie 3.0, and the response shape
+   * is unchanged):
    *
-   * - `magpie-1.1-flash` — Fast model optimized for RAG use cases. Only supports the
-   *   `semantic_search` tool. A 400 error will be returned if other tools are
-   *   specified.
+   * - `magpie-2.0`, `magpie-1.1` — Former full-agent models.
+   * - `magpie-1.1-flash` — Former Extended model. Requests that specify any tool
+   *   other than `semantic_search` are still rejected with a 400 error.
+   *
+   * Agents saved with a retired agent model also run on Magpie 3.0. Magpie 3.0 does
+   * not use `planning_prompt`.
    *
    * **Direct LLM** (no tool execution; **`agent_model` only**—**Ask** in the web app
    * is `chat_mode: llm_router`, not `magpie-1.1-flash`):
@@ -422,10 +484,14 @@ export interface AgentListItem {
    * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
    *   400 error will be returned if tools are specified.
    *
-   * **BETA**: Magpie 3.0. Behavior and schema may change.
+   * **Magpie 3.0**:
    *
-   * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-   *   flags do not apply to this request.
+   * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+   *   not apply to this request. Configure it with `instructions` and `effort`. When
+   *   set, `instructions` replaces `system_prompt` and `custom_prompt`; it does not
+   *   use `planning_prompt`. An agent created without `agent_model` copies its
+   *   `system_prompt` and `custom_prompt` into `instructions`, so later changes to
+   *   those prompts have no effect.
    *
    * Can also accept any custom string value for future model versions.
    */
@@ -454,7 +520,9 @@ export interface AgentListItem {
   created_at: string;
 
   /**
-   * Use custom prompt to instruct the style and formatting of the agent's response
+   * Magpie 2.5 field. Use custom prompt to instruct the style and formatting of the
+   * agent's response. On Magpie 3.0, use `instructions`, which replace this prompt
+   * when set.
    */
   custom_prompt: string | null;
 
@@ -464,9 +532,36 @@ export interface AgentListItem {
   description: string | null;
 
   /**
+   * Magpie 3.0 effort: how much model capability the agent spends on each turn.
+   * `Low` is the fastest and cheapest, `High` the most capable. Datagrid picks the
+   * model for the effort from the models available to the teamspace. Magpie 2.5
+   * ignores it.
+   *
+   * `config.llm_model` on a `POST /v1/converse` request overrides effort: that turn
+   * runs the requested model. An agent's saved `llm_model` runs only while the agent
+   * has no effort. A Magpie 3.0 agent created without `agent_model` starts at
+   * `Medium`. On create and update, omit the field to keep the current value, or
+   * send `null` to clear it; a value with no available model for the teamspace is
+   * rejected with a 400 error. On `POST /v1/converse`, `config.effort` applies to
+   * that turn only, and only when the agent is saved on Magpie 3.0.
+   */
+  effort: 'Low' | 'Medium' | 'High' | null;
+
+  /**
    * The emoji of the agent
    */
   emoji: string | null;
+
+  /**
+   * Magpie 3.0 instructions: everything the agent should know about its role, how to
+   * work, and how to format its answers, in one field. On Magpie 3.0 they replace
+   * `system_prompt`, `custom_prompt` and `planning_prompt`. Magpie 2.5 ignores them.
+   *
+   * The limit is 65,535 bytes of UTF-8. On create and update, omit the field to keep
+   * the current value, or send `null` to clear it. On `POST /v1/converse`,
+   * `config.instructions` applies to that turn only.
+   */
+  instructions: string | null;
 
   /**
    * @deprecated Deprecated on list, and deprecated in favor of `corpus`. Still
@@ -492,6 +587,7 @@ export interface AgentListItem {
     | 'gemini-3.5-flash'
     | 'gemini-3.5-flash-lite'
     | 'gemini-3.6-flash'
+    | 'gemini-3.7-flash'
     | 'gemini-3.8-flash'
     | 'gemini-live-2.5-flash-native-audio'
     | 'gemini-1.5-flash-001'
@@ -509,6 +605,8 @@ export interface AgentListItem {
     | 'claude-sonnet-5'
     | 'claude-opus-5'
     | 'claude-opus-5-5'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'anthropic.claude-haiku-4-5-20251001-v1:0'
     | 'anthropic.claude-sonnet-4-5-20250929-v1:0'
     | 'anthropic.claude-sonnet-4-6'
@@ -519,6 +617,8 @@ export interface AgentListItem {
     | 'anthropic.claude-sonnet-5'
     | 'anthropic.claude-opus-5'
     | 'anthropic.claude-opus-5-5'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
     | 'gpt-4o-mini'
     | 'gpt-4o'
     | 'gpt-4.1-mini'
@@ -533,6 +633,10 @@ export interface AgentListItem {
     | 'openai.gpt-5.6-luna'
     | 'openai.gpt-5.6-sol'
     | 'openai.gpt-5.6-terra'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0'
     | (string & {});
 
@@ -552,13 +656,15 @@ export interface AgentListItem {
   object: 'agent';
 
   /**
-   * Define the planning strategy your AI Agent should use when breaking down tasks
-   * and solving problems
+   * Magpie 2.5 only. Define the planning strategy your AI Agent should use when
+   * breaking down tasks and solving problems. Magpie 3.0 does not use it; put
+   * planning guidance in `instructions`.
    */
   planning_prompt: string | null;
 
   /**
-   * Directs your AI Agent's operational behavior.
+   * Magpie 2.5 field. Directs your AI Agent's operational behavior. On Magpie 3.0,
+   * use `instructions`, which replace this prompt when set.
    */
   system_prompt: string | null;
 
@@ -716,20 +822,28 @@ export interface AgentCreateParams {
    * set **`config.agent_model`** (model tier and tool limits)—use both fields when
    * mirroring in-app behavior.
    *
+   * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+   * turn runs the agent's own agent model. An agent that has none, including the
+   * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+   * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+   * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+   * request still runs Magpie 3.0.
+   *
    * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
    * **Execute** in the web app / `full_agent`):
    *
-   * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-   * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-   *   built to handle a broader range of real-world tasks.
-   * - `magpie-1.1` — Previous-generation full agent model.
+   * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+   *   a broader range of real-world tasks.
    *
-   * **Extended** (search-focused; aligns with **Extended** in the web app /
-   * `light_agent`; not **Ask**):
+   * **Retired** (still accepted; the turn runs on Magpie 3.0, and the response shape
+   * is unchanged):
    *
-   * - `magpie-1.1-flash` — Fast model optimized for RAG use cases. Only supports the
-   *   `semantic_search` tool. A 400 error will be returned if other tools are
-   *   specified.
+   * - `magpie-2.0`, `magpie-1.1` — Former full-agent models.
+   * - `magpie-1.1-flash` — Former Extended model. Requests that specify any tool
+   *   other than `semantic_search` are still rejected with a 400 error.
+   *
+   * Agents saved with a retired agent model also run on Magpie 3.0. Magpie 3.0 does
+   * not use `planning_prompt`.
    *
    * **Direct LLM** (no tool execution; **`agent_model` only**—**Ask** in the web app
    * is `chat_mode: llm_router`, not `magpie-1.1-flash`):
@@ -737,10 +851,14 @@ export interface AgentCreateParams {
    * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
    *   400 error will be returned if tools are specified.
    *
-   * **BETA**: Magpie 3.0. Behavior and schema may change.
+   * **Magpie 3.0**:
    *
-   * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-   *   flags do not apply to this request.
+   * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+   *   not apply to this request. Configure it with `instructions` and `effort`. When
+   *   set, `instructions` replaces `system_prompt` and `custom_prompt`; it does not
+   *   use `planning_prompt`. An agent created without `agent_model` copies its
+   *   `system_prompt` and `custom_prompt` into `instructions`, so later changes to
+   *   those prompts have no effect.
    *
    * Can also accept any custom string value for future model versions.
    */
@@ -762,7 +880,10 @@ export interface AgentCreateParams {
   corpus?: Array<AgentCreateParams.CorpusKnowledgeItem | AgentCreateParams.CorpusPageItem> | null;
 
   /**
-   * Use custom prompt to instruct the style and formatting of the agent's response
+   * Magpie 2.5 field. Use custom prompt to instruct the style and formatting of the
+   * agent's response. On Magpie 3.0, use `instructions`, which replace this prompt
+   * when set. Sent in converse `config`, it runs alongside the saved `instructions`
+   * for that turn.
    */
   custom_prompt?: string | null;
 
@@ -779,6 +900,33 @@ export interface AgentCreateParams {
    * agent_tools setting is relevant.
    */
   disabled_tools?: Array<ToolsAPI.ToolName | ToolsAPI.Tool> | null;
+
+  /**
+   * Magpie 3.0 effort: how much model capability the agent spends on each turn.
+   * `Low` is the fastest and cheapest, `High` the most capable. Datagrid picks the
+   * model for the effort from the models available to the teamspace. Magpie 2.5
+   * ignores it.
+   *
+   * `config.llm_model` on a `POST /v1/converse` request overrides effort: that turn
+   * runs the requested model. An agent's saved `llm_model` runs only while the agent
+   * has no effort. A Magpie 3.0 agent created without `agent_model` starts at
+   * `Medium`. On create and update, omit the field to keep the current value, or
+   * send `null` to clear it; a value with no available model for the teamspace is
+   * rejected with a 400 error. On `POST /v1/converse`, `config.effort` applies to
+   * that turn only, and only when the agent is saved on Magpie 3.0.
+   */
+  effort?: 'Low' | 'Medium' | 'High' | null;
+
+  /**
+   * Magpie 3.0 instructions: everything the agent should know about its role, how to
+   * work, and how to format its answers, in one field. On Magpie 3.0 they replace
+   * `system_prompt`, `custom_prompt` and `planning_prompt`. Magpie 2.5 ignores them.
+   *
+   * The limit is 65,535 bytes of UTF-8. On create and update, omit the field to keep
+   * the current value, or send `null` to clear it. On `POST /v1/converse`,
+   * `config.instructions` applies to that turn only.
+   */
+  instructions?: string | null;
 
   /**
    * @deprecated Deprecated, use corpus instead. Array of Knowledge IDs the agent
@@ -804,6 +952,7 @@ export interface AgentCreateParams {
     | 'gemini-3.5-flash'
     | 'gemini-3.5-flash-lite'
     | 'gemini-3.6-flash'
+    | 'gemini-3.7-flash'
     | 'gemini-3.8-flash'
     | 'gemini-live-2.5-flash-native-audio'
     | 'gemini-1.5-flash-001'
@@ -821,6 +970,8 @@ export interface AgentCreateParams {
     | 'claude-sonnet-5'
     | 'claude-opus-5'
     | 'claude-opus-5-5'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'anthropic.claude-haiku-4-5-20251001-v1:0'
     | 'anthropic.claude-sonnet-4-5-20250929-v1:0'
     | 'anthropic.claude-sonnet-4-6'
@@ -831,6 +982,8 @@ export interface AgentCreateParams {
     | 'anthropic.claude-sonnet-5'
     | 'anthropic.claude-opus-5'
     | 'anthropic.claude-opus-5-5'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
     | 'gpt-4o-mini'
     | 'gpt-4o'
     | 'gpt-4.1-mini'
@@ -845,6 +998,10 @@ export interface AgentCreateParams {
     | 'openai.gpt-5.6-luna'
     | 'openai.gpt-5.6-sol'
     | 'openai.gpt-5.6-terra'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0'
     | (string & {})
     | null;
@@ -860,13 +1017,16 @@ export interface AgentCreateParams {
   name?: string | null;
 
   /**
-   * Define the planning strategy your AI Agent should use when breaking down tasks
-   * and solving problems
+   * Magpie 2.5 only. Define the planning strategy your AI Agent should use when
+   * breaking down tasks and solving problems. Magpie 3.0 does not use it; put
+   * planning guidance in `instructions`.
    */
   planning_prompt?: string | null;
 
   /**
-   * Directs your AI Agent's operational behavior.
+   * Magpie 2.5 field. Directs your AI Agent's operational behavior. On Magpie 3.0,
+   * use `instructions`, which replace this prompt when set. Sent in converse
+   * `config`, it replaces the saved `instructions` for that turn.
    */
   system_prompt?: string | null;
 
@@ -893,10 +1053,11 @@ export interface AgentCreateParams {
    * **Extended** / direct LLM; see Converse `chat_mode` for **Ask** vs
    * `agent_model`):
    *
-   * - **Execute** (`magpie-2.0`, `magpie-2.5`, `magpie-1.1`): All tools below are
-   *   available.
-   * - **Extended** (`magpie-1.1-flash`): Only `semantic_search` is supported.
-   *   Requests specifying other tools will be rejected with a 400 error.
+   * - **Execute** (`magpie-2.5`, `magpie-3.0`, and the retired `magpie-2.0` and
+   *   `magpie-1.1`, which run on Magpie 3.0): All tools below are available.
+   * - **Retired** `magpie-1.1-flash`: the turn runs on Magpie 3.0, but requests that
+   *   specify any tool other than `semantic_search` are still rejected with a 400
+   *   error.
    * - **Direct LLM** (`llm-only`): No tools are executed. Requests specifying tools
    *   will be rejected with a 400 error.
    *
@@ -985,20 +1146,28 @@ export interface AgentUpdateParams {
    * set **`config.agent_model`** (model tier and tool limits)—use both fields when
    * mirroring in-app behavior.
    *
+   * When a `POST /v1/converse` request omits `config.agent_model`, an **Execute**
+   * turn runs the agent's own agent model. An agent that has none, including the
+   * default agent used when the request sends no `agent_id`, runs `magpie-3.0`. Set
+   * `config.agent_model` to `magpie-2.5` to keep a request on Magpie 2.5, unless
+   * Magpie 3.0 is enabled for the calling user in the Datagrid web app: such a
+   * request still runs Magpie 3.0.
+   *
    * **Execute** (full tool use, planning, and multi-step reasoning; aligns with
    * **Execute** in the web app / `full_agent`):
    *
-   * - `magpie-2.0` — Legacy full-agent model with proactive planning and reasoning.
-   * - `magpie-2.5` — Default. Latest full-agent model — faster, more adaptable, and
-   *   built to handle a broader range of real-world tasks.
-   * - `magpie-1.1` — Previous-generation full agent model.
+   * - `magpie-2.5` — Full-agent model — faster, more adaptable, and built to handle
+   *   a broader range of real-world tasks.
    *
-   * **Extended** (search-focused; aligns with **Extended** in the web app /
-   * `light_agent`; not **Ask**):
+   * **Retired** (still accepted; the turn runs on Magpie 3.0, and the response shape
+   * is unchanged):
    *
-   * - `magpie-1.1-flash` — Fast model optimized for RAG use cases. Only supports the
-   *   `semantic_search` tool. A 400 error will be returned if other tools are
-   *   specified.
+   * - `magpie-2.0`, `magpie-1.1` — Former full-agent models.
+   * - `magpie-1.1-flash` — Former Extended model. Requests that specify any tool
+   *   other than `semantic_search` are still rejected with a 400 error.
+   *
+   * Agents saved with a retired agent model also run on Magpie 3.0. Magpie 3.0 does
+   * not use `planning_prompt`.
    *
    * **Direct LLM** (no tool execution; **`agent_model` only**—**Ask** in the web app
    * is `chat_mode: llm_router`, not `magpie-1.1-flash`):
@@ -1006,10 +1175,14 @@ export interface AgentUpdateParams {
    * - `llm-only` — Runs a direct LLM conversation with no planning or tool calls. A
    *   400 error will be returned if tools are specified.
    *
-   * **BETA**: Magpie 3.0. Behavior and schema may change.
+   * **Magpie 3.0**:
    *
-   * - `magpie-3.0` — **BETA**. Available on the public Converse API. In-app rollout
-   *   flags do not apply to this request.
+   * - `magpie-3.0` — Available on the public Converse API. In-app rollout flags do
+   *   not apply to this request. Configure it with `instructions` and `effort`. When
+   *   set, `instructions` replaces `system_prompt` and `custom_prompt`; it does not
+   *   use `planning_prompt`. An agent created without `agent_model` copies its
+   *   `system_prompt` and `custom_prompt` into `instructions`, so later changes to
+   *   those prompts have no effect.
    *
    * Can also accept any custom string value for future model versions.
    */
@@ -1031,7 +1204,10 @@ export interface AgentUpdateParams {
   corpus?: Array<AgentUpdateParams.CorpusKnowledgeItem | AgentUpdateParams.CorpusPageItem> | null;
 
   /**
-   * Use custom prompt to instruct the style and formatting of the agent's response
+   * Magpie 2.5 field. Use custom prompt to instruct the style and formatting of the
+   * agent's response. On Magpie 3.0, use `instructions`, which replace this prompt
+   * when set. Sent in converse `config`, it runs alongside the saved `instructions`
+   * for that turn.
    */
   custom_prompt?: string | null;
 
@@ -1050,9 +1226,36 @@ export interface AgentUpdateParams {
   disabled_tools?: Array<ToolsAPI.ToolName | ToolsAPI.Tool> | null;
 
   /**
+   * Magpie 3.0 effort: how much model capability the agent spends on each turn.
+   * `Low` is the fastest and cheapest, `High` the most capable. Datagrid picks the
+   * model for the effort from the models available to the teamspace. Magpie 2.5
+   * ignores it.
+   *
+   * `config.llm_model` on a `POST /v1/converse` request overrides effort: that turn
+   * runs the requested model. An agent's saved `llm_model` runs only while the agent
+   * has no effort. A Magpie 3.0 agent created without `agent_model` starts at
+   * `Medium`. On create and update, omit the field to keep the current value, or
+   * send `null` to clear it; a value with no available model for the teamspace is
+   * rejected with a 400 error. On `POST /v1/converse`, `config.effort` applies to
+   * that turn only, and only when the agent is saved on Magpie 3.0.
+   */
+  effort?: 'Low' | 'Medium' | 'High' | null;
+
+  /**
    * The emoji of the agent
    */
   emoji?: string | null;
+
+  /**
+   * Magpie 3.0 instructions: everything the agent should know about its role, how to
+   * work, and how to format its answers, in one field. On Magpie 3.0 they replace
+   * `system_prompt`, `custom_prompt` and `planning_prompt`. Magpie 2.5 ignores them.
+   *
+   * The limit is 65,535 bytes of UTF-8. On create and update, omit the field to keep
+   * the current value, or send `null` to clear it. On `POST /v1/converse`,
+   * `config.instructions` applies to that turn only.
+   */
+  instructions?: string | null;
 
   /**
    * @deprecated Deprecated, use corpus instead. Array of Knowledge IDs the agent
@@ -1078,6 +1281,7 @@ export interface AgentUpdateParams {
     | 'gemini-3.5-flash'
     | 'gemini-3.5-flash-lite'
     | 'gemini-3.6-flash'
+    | 'gemini-3.7-flash'
     | 'gemini-3.8-flash'
     | 'gemini-live-2.5-flash-native-audio'
     | 'gemini-1.5-flash-001'
@@ -1095,6 +1299,8 @@ export interface AgentUpdateParams {
     | 'claude-sonnet-5'
     | 'claude-opus-5'
     | 'claude-opus-5-5'
+    | 'claude-fable-5-1'
+    | 'claude-sonnet-5-5'
     | 'anthropic.claude-haiku-4-5-20251001-v1:0'
     | 'anthropic.claude-sonnet-4-5-20250929-v1:0'
     | 'anthropic.claude-sonnet-4-6'
@@ -1105,6 +1311,8 @@ export interface AgentUpdateParams {
     | 'anthropic.claude-sonnet-5'
     | 'anthropic.claude-opus-5'
     | 'anthropic.claude-opus-5-5'
+    | 'anthropic.claude-fable-5-1'
+    | 'anthropic.claude-sonnet-5-5'
     | 'gpt-4o-mini'
     | 'gpt-4o'
     | 'gpt-4.1-mini'
@@ -1119,6 +1327,10 @@ export interface AgentUpdateParams {
     | 'openai.gpt-5.6-luna'
     | 'openai.gpt-5.6-sol'
     | 'openai.gpt-5.6-terra'
+    | 'openai.gpt-6-luna'
+    | 'openai.gpt-6-sol'
+    | 'openai.gpt-6-astra'
+    | 'openai.gpt-6.1-sol'
     | 'amazon.nova-2-lite-v1:0'
     | (string & {})
     | null;
@@ -1134,13 +1346,16 @@ export interface AgentUpdateParams {
   name?: string | null;
 
   /**
-   * Define the planning strategy your AI Agent should use when breaking down tasks
-   * and solving problems
+   * Magpie 2.5 only. Define the planning strategy your AI Agent should use when
+   * breaking down tasks and solving problems. Magpie 3.0 does not use it; put
+   * planning guidance in `instructions`.
    */
   planning_prompt?: string | null;
 
   /**
-   * Directs your AI Agent's operational behavior.
+   * Magpie 2.5 field. Directs your AI Agent's operational behavior. On Magpie 3.0,
+   * use `instructions`, which replace this prompt when set. Sent in converse
+   * `config`, it replaces the saved `instructions` for that turn.
    */
   system_prompt?: string | null;
 
@@ -1167,10 +1382,11 @@ export interface AgentUpdateParams {
    * **Extended** / direct LLM; see Converse `chat_mode` for **Ask** vs
    * `agent_model`):
    *
-   * - **Execute** (`magpie-2.0`, `magpie-2.5`, `magpie-1.1`): All tools below are
-   *   available.
-   * - **Extended** (`magpie-1.1-flash`): Only `semantic_search` is supported.
-   *   Requests specifying other tools will be rejected with a 400 error.
+   * - **Execute** (`magpie-2.5`, `magpie-3.0`, and the retired `magpie-2.0` and
+   *   `magpie-1.1`, which run on Magpie 3.0): All tools below are available.
+   * - **Retired** `magpie-1.1-flash`: the turn runs on Magpie 3.0, but requests that
+   *   specify any tool other than `semantic_search` are still rejected with a 400
+   *   error.
    * - **Direct LLM** (`llm-only`): No tools are executed. Requests specifying tools
    *   will be rejected with a 400 error.
    *

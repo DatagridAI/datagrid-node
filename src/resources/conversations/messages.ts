@@ -91,6 +91,7 @@ export interface Message {
     | Message.MessageContentJson
     | Message.MessageContentVoice
     | Message.MessageContentFile
+    | Message.MessageContentAction
   >;
 
   /**
@@ -543,6 +544,65 @@ export namespace Message {
     file_id: string;
 
     type: 'input_file';
+  }
+
+  /**
+   * A human-in-the-loop action panel staged on an agent message.
+   */
+  export interface MessageContentAction {
+    /**
+     * A staged human-in-the-loop confirmPayload action recorded on a conversation
+     * message, carrying its current lifecycle status.
+     */
+    action: MessageContentAction.Action;
+
+    type: 'action';
+  }
+
+  export namespace MessageContentAction {
+    /**
+     * A staged human-in-the-loop confirmPayload action recorded on a conversation
+     * message, carrying its current lifecycle status.
+     */
+    export interface Action {
+      /**
+       * Copilot that owns the persisted payload. The specialist id when a specialist
+       * prepared the panel, otherwise the responding `agent_id`.
+       */
+      copilot_id: string;
+
+      /**
+       * Agent explanation of the staged action.
+       */
+      explanation: string;
+
+      /**
+       * ID of the persisted ActionPayload, scoped by `copilot_id` rather than
+       * `agent_id`. Reviewing, submitting, or cancelling a staged payload is supported
+       * for first-party clients only and is not exposed in the public API.
+       */
+      payload_id: string;
+
+      /**
+       * Current lifecycle status of the persisted ActionPayload: `staging` while
+       * awaiting review, `complete` after an approved execution, or `cancelled` when
+       * discarded.
+       */
+      status: 'staging' | 'complete' | 'cancelled';
+
+      /**
+       * Human-readable action title shown on the review sheet.
+       */
+      title: string;
+
+      /**
+       * Tool identifier that produced the staged payload (for example an MCP create tool
+       * id).
+       */
+      tool_id: string;
+
+      type: 'confirmPayload';
+    }
   }
 
   /**
