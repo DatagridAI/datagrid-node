@@ -55,6 +55,7 @@ describe('resource converse', () => {
       },
       conversation_id: 'conversation_id',
       current_view_content: 'current_view_content',
+      enable_checkpoints: true,
       generate_citations: true,
       generate_title: true,
       include_steps: true,

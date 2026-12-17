@@ -23,6 +23,13 @@ export interface ConverseResponse extends MessagesAPI.Message {
   chat_mode?: 'full_agent' | 'light_agent' | 'llm_router' | null;
 
   /**
+   * Checkpoints opened or updated during this turn on a checkpoint-enabled
+   * conversation (created with `enable_checkpoints: true` on a JWT-authenticated API
+   * turn). Null when no checkpoints were emitted.
+   */
+  checkpoints?: Array<ConverseResponse.Checkpoint> | null;
+
+  /**
    * Each delegation the orchestrator made on this turn, in the order they finished.
    * One entry per delegation call, not per specialist run: a message sent to a
    * specialist that is still running is its own entry, and only the entry that ended
@@ -71,6 +78,26 @@ export interface ConverseResponse extends MessagesAPI.Message {
 }
 
 export namespace ConverseResponse {
+  /**
+   * Summary of a checkpoint opened or updated on this turn.
+   */
+  export interface Checkpoint {
+    /**
+     * Identifier of the checkpoint to load from the checkpoints REST API.
+     */
+    checkpoint_id: string;
+
+    /**
+     * Human-readable title for the checkpoint.
+     */
+    title: string;
+
+    /**
+     * Registered checkpoint UI identifier.
+     */
+    ui: string;
+  }
+
   /**
    * A delegation call to a specialist agent that finished. A delegation still
    * running when the turn ends is not listed.
@@ -260,6 +287,7 @@ export type Properties =
   | Properties.ConverseCitationsEvent
   | Properties.ConverseGeneratedTitleEvent
   | Properties.ConverseSkillsEvent
+  | Properties.ConverseCheckpointEvent
   | Properties.ConverseActionEvent
   | Properties.ConverseContentMessageDeltaEvent
   | Properties.ConverseContentMessageRetractEvent
@@ -663,6 +691,61 @@ export namespace Properties {
     }
   }
 
+  export interface ConverseCheckpointEvent {
+    data: ConverseCheckpointEvent.Data;
+
+    /**
+     * Type of the event, which is always checkpoint
+     */
+    event: 'checkpoint';
+  }
+
+  export namespace ConverseCheckpointEvent {
+    export interface Data {
+      /**
+       * The ID of the agent used for the converse.
+       */
+      agent_id: string;
+
+      /**
+       * Summary of a checkpoint opened or updated on this turn.
+       */
+      checkpoint: Data.Checkpoint;
+
+      /**
+       * The ID of the agent conversation.
+       */
+      conversation_id: string;
+
+      /**
+       * The chat mode used for this response turn when available.
+       */
+      chat_mode?: 'full_agent' | 'light_agent' | 'llm_router' | null;
+    }
+
+    export namespace Data {
+      /**
+       * Summary of a checkpoint opened or updated on this turn.
+       */
+      export interface Checkpoint {
+        /**
+         * Identifier of the checkpoint to load from the checkpoints REST API.
+         */
+        checkpoint_id: string;
+
+        /**
+         * Human-readable title for the checkpoint.
+         */
+        title: string;
+
+        /**
+         * Registered checkpoint UI identifier.
+         */
+        ui: string;
+      }
+    }
+  }
+
   export interface ConverseActionEvent {
     data: ConverseActionEvent.Data;
 
@@ -1038,6 +1121,16 @@ export interface ConverseParams {
    * this'. The content is automatically summarized and made available to the agent.
    */
   current_view_content?: string | null;
+
+  /**
+   * Conversation-scoped opt-in for Magpie 3.0 interactive checkpoints
+   * (`open_checkpoint` / `update_checkpoint`) on JWT-authenticated API turns,
+   * emitting `checkpoint` SSE events (and `checkpoints` in non-streaming responses).
+   * Persisted when the conversation is created and inherited on follow-up turns;
+   * rejected with 400 for API-key callers, non-API channels (such as mobile
+   * streaming or MCP turns), or if changed on an existing conversation.
+   */
+  enable_checkpoints?: boolean | null;
 
   /**
    * Determines whether the response should include citations. When enabled, the

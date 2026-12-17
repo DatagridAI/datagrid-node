@@ -28,6 +28,7 @@ import {
   AgenticAutomationListRunsParams,
   AgenticAutomationRun,
   AgenticAutomationRunsCursorIDPage,
+  AgenticAutomationUpdateEventParams,
   AgenticAutomations,
   AnyAgenticAutomation,
   AppEventAgenticAutomation,
@@ -668,6 +669,7 @@ export declare namespace Datagrid {
     type AgenticAutomationCreateEventParams as AgenticAutomationCreateEventParams,
     type AgenticAutomationCreateScheduledParams as AgenticAutomationCreateScheduledParams,
     type AgenticAutomationListRunsParams as AgenticAutomationListRunsParams,
+    type AgenticAutomationUpdateEventParams as AgenticAutomationUpdateEventParams,
   };
 
   export {
